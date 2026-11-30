@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { Router, type Request, type Response } from 'express';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { EMOTES, HANDS, type Emote, type Intent } from '@yugioh/engine';
+import { EMOTES, EXTRA_MONSTER_ZONES, FIELD_ZONE, HANDS, MONSTER_ZONES, type Emote, type Intent } from '@yugioh/engine';
 import { isAdmin, isSideSwap, SECTION_SIZE, type DuelDeckSave, type DuelPrep, type OpenGames } from '@yugioh/shared';
 import type { Catalog } from './catalog.ts';
 import type { Db } from './db/client.ts';
@@ -18,18 +18,22 @@ import { createGuest } from './guests.ts';
 import { displayName, guestKey, guestName, placeOfRes, playerKey, viewerOf, type Viewer } from './viewer.ts';
 
 const id = z.string();
+const mainMonsterZone = z.number().int().min(0).max(MONSTER_ZONES - 1);
+const monsterZone = z.number().int().min(0).max(EXTRA_MONSTER_ZONES.at(-1)!);
+/** The Spell & Trap Zones and the Field Zone. */
+const spellTrapZone = z.number().int().min(0).max(FIELD_ZONE);
 const intent: z.ZodType<Intent> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('normalSummon'), card: id, tributes: z.array(id).max(3), zone: z.number().int().min(0).max(4) }),
-  z.object({ type: z.literal('setMonster'), card: id, tributes: z.array(id).max(3), zone: z.number().int().min(0).max(4) }),
-  z.object({ type: z.literal('setSpellTrap'), card: id, zone: z.number().int().min(0).max(4) }),
-  z.object({ type: z.literal('extraSummon'), card: id, materials: z.array(id).min(1).max(7), zone: z.number().int().min(0).max(6), position: z.enum(['attack', 'defense']) }),
+  z.object({ type: z.literal('normalSummon'), card: id, tributes: z.array(id).max(3), zone: mainMonsterZone }),
+  z.object({ type: z.literal('setMonster'), card: id, tributes: z.array(id).max(3), zone: mainMonsterZone }),
+  z.object({ type: z.literal('setSpellTrap'), card: id, zone: spellTrapZone }),
+  z.object({ type: z.literal('extraSummon'), card: id, materials: z.array(id).min(1).max(7), zone: monsterZone, position: z.enum(['attack', 'defense']) }),
   z.object({ type: z.literal('flipSummon'), card: id }),
   z.object({ type: z.literal('changePosition'), card: id }),
   z.object({ type: z.literal('enterBattle') }),
-  z.object({ type: z.literal('attack'), attacker: id, target: z.union([z.number().int().min(0).max(6), z.literal('direct')]) }),
+  z.object({ type: z.literal('attack'), attacker: id, target: z.union([monsterZone, z.literal('direct')]) }),
   z.object({ type: z.literal('enterMain2') }),
   z.object({ type: z.literal('endTurn'), discard: z.array(id).max(60) }),
-  z.object({ type: z.literal('activate'), card: id, effect: z.number().int().min(0).max(9), zone: z.number().int().min(0).max(4).nullable() }),
+  z.object({ type: z.literal('activate'), card: id, effect: z.number().int().min(0).max(9), zone: spellTrapZone.nullable() }),
   z.object({ type: z.literal('pass') }),
   z.object({ type: z.literal('rps'), hand: z.enum(HANDS) }),
   z.object({ type: z.literal('chooseOrder'), goFirst: z.boolean() }),

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { DuelUpdate, Intent, PlayerView } from '@yugioh/engine';
+import { FIELD_ZONE, type DuelUpdate, type Intent, type PlayerView } from '@yugioh/engine';
 import type { AdminDuels, AdminUser, DeckDetail, DeckSummary, DuelDeck, DuelSummary, Me, Replay } from '@yugioh/shared';
 import { syncCards } from '../src/cards.ts';
 import { and, eq } from 'drizzle-orm';
@@ -224,6 +224,10 @@ describe('a challenge link played by a guest', () => {
     const early = await send(second, { type: 'enterBattle' });
     expect(early).toEqual({ status: 422, body: { error: "It's not your turn." } });
     expect((await send(first, { type: 'attack', attacker: 'x', target: 9 } as Intent)).status).toBe(400);
+    // The Field Zone is a zone a Spell can go to, so the engine (not the request check) judges it.
+    expect((await send(first, { type: 'setSpellTrap', card: 'x', zone: FIELD_ZONE })).status).toBe(422);
+    expect((await send(first, { type: 'activate', card: 'x', effect: 0, zone: FIELD_ZONE })).status).toBe(422);
+    expect((await send(first, { type: 'setSpellTrap', card: 'x', zone: FIELD_ZONE + 1 })).status).toBe(400);
 
     let view = b;
     const set = view.actions.find((x) => x.type === 'setMonster' && x.tributes === 0);
