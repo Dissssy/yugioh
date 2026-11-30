@@ -440,7 +440,10 @@ button.phase.go { border: 0; background: none; color: var(--fg); text-decoration
 .contest textarea { font: inherit; padding: 4px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg); resize: vertical; }
 .duel-log li button { font-size: 0.85em; padding: 1px 8px; margin-left: 6px; }
 .stats-badge { position: absolute; bottom: 2px; left: 50%; translate: -50% 0; padding: 0 6px; border-radius: 999px; font-size: 0.7em; font-weight: 700; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--bg) 88%, transparent); pointer-events: none; white-space: nowrap; }
-.zone > .slot { grid-area: 1 / 1; }
+.zone > :is(.slot, .field-card) { grid-area: 1 / 1; }
+.field-card > .slot { transition: filter 0.15s, rotate 0.3s ease-out; }
+.field-card > .slot.defense { rotate: 90deg; }
+.duel.reduce-motion .field-card > .slot { transition: filter 0.15s; }
 .slot.material { position: relative; }
 .materials-chip { position: absolute; top: 2px; right: 2px; z-index: 3; min-width: 1.4em; padding: 0 5px; border-radius: 999px; font-size: 0.7em; font-weight: 700; text-align: center; background: var(--gold); color: #000; pointer-events: none; }
 .counters-chip { position: absolute; bottom: 2px; left: 2px; z-index: 3; min-width: 1.4em; padding: 0 5px; border-radius: 999px; font-size: 0.7em; font-weight: 700; text-align: center; background: #6b4fd8; color: #fff; pointer-events: none; }
