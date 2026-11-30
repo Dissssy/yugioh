@@ -1446,6 +1446,11 @@ export interface FieldCardView {
   materials: CardView[];
   /** Spell Counters on it. */
   spellCounters: number;
+  /**
+   * For a Spell/Trap, the Monster Zone of the monster it is equipped or tied to (`FieldCard.linked`), by zone rather
+   * than card so a face-down monster stays anonymous; else null.
+   */
+  linked: { seat: Seat; zone: number } | null;
 }
 
 export interface PlayerSideView {

@@ -137,6 +137,15 @@ Card details move out of the sidebar into a **tooltip next to the card** (reques
 - **Zoom with Shift** (like Tabletop Simulator's alt-zoom, requested by Ethan, 2026-11-19; Shift rather than Alt because Alt opens Firefox's menu bar, and Shift no longer pins): while Shift is held, the card under the pointer is shown as tall as the screen with its text beside it. It sits beside the card on the side with more room and shrinks to fit there, so it never covers the card you point at, and it follows the pointer from card to card. Releasing Shift (or leaving the window) closes it. It replaces the tooltip while shown, and works while dragging or choosing, since you asked for it.
 - **Touch:** a long press pins it, as right-click does; tap elsewhere to close (see "Phones and tablets").
 
+## Relationship arrows
+
+Requested by Ethan, 2026-11-30. Arrows (purple, `relations.tsx`) run from each Equip Spell, or Continuous Trap tied to a monster (Spellbinding Circle, Fiendish Chain, Call of the Haunted), to the monster it is linked to. They come from engine state only: `FieldCardView.linked` names the monster's zone (a zone, not a card ID, so a face-down monster stays anonymous).
+
+- **On hover** (or keyboard focus) of either end, that card's arrows show at once, with no delay.
+- **All at once:** middle click on the table, R, or the 🔗 button beside the sound button toggles every arrow on. The choice is kept per browser (`allLinks` in the duel settings). Phones use the button.
+- Xyz Materials need no arrow (they sit under their monster), and an activated effect's targets keep their own gold, marching arrows while it waits on the chain.
+- Only the arrow layer re-renders as the pointer moves, so hovering never makes Motion re-measure the board's cards (see PR #102). Zones are measured where they are drawn, so the tilted table needs nothing extra.
+
 **Pile viewer:** clicking a GY, Banished or Extra Deck opens a sheet over the board with a grid of large cards, searchable by name. Hovering one shows the same tooltip.
 
 ## Chains and response windows (layer 4)

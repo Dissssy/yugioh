@@ -13,10 +13,12 @@ export interface DuelSettings {
   speakEmotes: boolean;
   /** The table seen at an angle, as from a chair, rather than from straight above. */
   tilt: boolean;
+  /** Every relationship arrow shown at once, not just those of the card under the pointer (relations.tsx). */
+  allLinks: boolean;
 }
 
 const KEY = 'duel-settings';
-const defaults: DuelSettings = { speed: 'normal', reduceMotion: false, volume: 0.6, muted: false, notify: false, speakEmotes: false, tilt: false };
+const defaults: DuelSettings = { speed: 'normal', reduceMotion: false, volume: 0.6, muted: false, notify: false, speakEmotes: false, tilt: false, allLinks: false };
 
 function load(): DuelSettings {
   try {

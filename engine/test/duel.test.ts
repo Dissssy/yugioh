@@ -466,8 +466,8 @@ describe('summoning', () => {
     t.play(0, { type: 'setMonster', card: 'a1', tributes: [], zone: 0 });
     const theirs = viewFor(t.state, 1);
     const theirLog = logFor(t.events, 1);
-    expect(theirs.players[0].spellTraps[0]).toEqual({ card: { hidden: true }, position: 'attack', faceUp: false, stats: null, materials: [], spellCounters: 0 });
-    expect(theirs.players[0].monsters[0]).toEqual({ card: { hidden: true }, position: 'defense', faceUp: false, stats: null, materials: [], spellCounters: 0 });
+    expect(theirs.players[0].spellTraps[0]).toEqual({ card: { hidden: true }, position: 'attack', faceUp: false, stats: null, materials: [], spellCounters: 0, linked: null });
+    expect(theirs.players[0].monsters[0]).toEqual({ card: { hidden: true }, position: 'defense', faceUp: false, stats: null, materials: [], spellCounters: 0, linked: null });
     expect(theirs.players[0].hand.every((c) => 'hidden' in c)).toBe(true);
     expect(JSON.stringify(theirs)).not.toContain('a0');
     expect(JSON.stringify(theirLog)).not.toContain('a0');
@@ -1190,6 +1190,9 @@ describe('equipped and tied cards', () => {
     const t = board([14], [25, 25]);
     resolve(t, 'a0', 0, [{ op: 'link', card: 'a2' }]);
     expect(t.state.players[0].spellTraps[0]).toMatchObject({ id: 'a0', linked: 'a2' });
+    // Both players see which zone it is tied to, for the board's relationship arrows.
+    const zone = t.state.players[0].monsters.findIndex((c) => c?.id === 'a2');
+    expect(viewFor(t.state, 1).players[0].spellTraps[0]?.linked).toEqual({ seat: 0, zone });
     expect(statsOf(t.state, 'a2')).toEqual({ atk: 1400, def: 400, level: 3 });
     expect(logFor(t.events, 1).some((e) => e.text === 'Synchro Boost equipped to Speed Warrior')).toBe(true);
     // An Equip Spell that resolves without a monster has nothing to do on the field.

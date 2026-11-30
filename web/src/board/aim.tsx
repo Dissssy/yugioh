@@ -1,4 +1,4 @@
-// Pointer helpers: which drop target is under the pointer, and the arrows drawn for aimed attacks and effect targets.
+// Pointer helpers: which drop target is under the pointer, and the arrows drawn for aimed attacks, effect targets and links.
 
 export interface Point {
   x: number;
@@ -31,10 +31,10 @@ function curve(from: Point, to: Point) {
 }
 
 /**
- * Arrows drawn over the board: the one you aim an attack with (`kind` 'aim'), and the lines from an activated effect
- * to its targets ('target').
+ * Arrows drawn over the board: the one you aim an attack with (`kind` 'aim'), the lines from an activated effect
+ * to its targets ('target'), and from a Spell/Trap to the monster it is equipped or tied to ('link', relations.tsx).
  */
-export function Arrows({ arrows, kind }: { arrows: { from: Point; to: Point }[]; kind: 'aim' | 'target' }) {
+export function Arrows({ arrows, kind }: { arrows: { from: Point; to: Point }[]; kind: 'aim' | 'target' | 'link' }) {
   const head = `arrow-head-${kind}`;
   return (
     <svg className={`arrows ${kind}`} aria-hidden="true">

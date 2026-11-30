@@ -22,6 +22,11 @@ export function viewFor(state: DuelState, seat: Seat, sight: Sight = seat): Play
   const hidden: CardView = { hidden: true };
   const player = sight === seat;
   const actions = player ? legalActions(state, seat) : [];
+  /** The Monster Zone of the monster a Spell/Trap is linked to. */
+  const linkedZone = (id: string | null): FieldCardView['linked'] => {
+    const at = id === null ? null : locate(state, id);
+    return at?.zone === 'monsters' ? { seat: at.seat, zone: at.index } : null;
+  };
   const field = (owner: Seat, monsters: boolean) => (c: FieldCard | null): FieldCardView | null =>
     c && {
       card: c.faceUp || knows(sight, owner) ? shown(c.id) : hidden,
@@ -30,6 +35,7 @@ export function viewFor(state: DuelState, seat: Seat, sight: Sight = seat): Play
       stats: monsters && c.faceUp ? statsOf(state, c.id) : null,
       materials: c.materials.map(shown),
       spellCounters: c.counters.spell ?? 0,
+      linked: linkedZone(c.linked),
     };
   const deckList = !knows(sight, seat) ? [] : [
     ...new Set(Object.values(state.instances).filter((i) => i.owner === seat).map((i) => i.code)),
