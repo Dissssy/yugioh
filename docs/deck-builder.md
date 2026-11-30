@@ -100,9 +100,10 @@ deck (38 cards isn't legal anywhere), and also a deck that's fine under one list
 
 A banlist is a name and a limit per card: 0, 1 or 2. Any card it doesn't list is allowed 3 copies.
 
-- **Default lists** have no owner and are made from YGOPRODeck's `banlist_info` on every card import:
-  **No list**, **TCG** (current), **OCG** (current) and **Goat**. YGOPRODeck has no older lists. A historical list,
-  like the TCG list from 2002, would be an admin-made list.
+- **Default lists** have no owner and are rebuilt on every card import: **TCG** (current), **OCG** (current) and
+  **Goat** from YGOPRODeck's `banlist_info`; **Edison** (the TCG list of March 1, 2010) from `server/banlists/edison.json`,
+  since YGOPRODeck has no other historical lists; and **No list**. A file lists cards by passcode, and only cards in our
+  database are kept, the same as the lists from `banlist_info`. Another historical list is another file there.
 - **Players' lists** work like decks: private by default, shareable by link, and you can copy any list you can see.
   The editor is the same card search. Each result gets a 0 / 1 / 2 / 3 picker in place of +1 and −1.
 - The default lists can't be edited, since every card import rebuilds them. Copy one to change it.
@@ -185,7 +186,7 @@ Settled by Ethan on 2026-11-23.
 | Which cards are buildable | Every card in the pool, including premade-deck cards newer than `POOL_YEAR`. The year cap only holds back free cards that may belong to archetypes we don't have yet |
 | Draft area | None. Decks save as you go, and only decks legal under the duel's banlist are offered |
 | Fair duels against guests | Guests build the duel's copy of a deck in the pre-duel stage, the same way accounts do, and keep their decks as `.ydk` files they download and upload |
-| Banlists offered | No list, TCG, OCG and Goat, all selectable on a challenge. TCG is preselected |
+| Banlists offered | No list, TCG, OCG, Goat and Edison, all selectable on a challenge. TCG is preselected |
 | Side Deck before best of 3 | Built and saved, and usable for one-for-one swaps in the pre-duel stage |
 | Who sees a shared deck | Anyone with the link. Copying it needs an account |
 | Fuzzy search library | MiniSearch |

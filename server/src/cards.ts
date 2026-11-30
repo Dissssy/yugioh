@@ -232,17 +232,35 @@ async function buildPremadeDecks(db: Db) {
 }
 
 /**
- * The default banlists (docs/deck-builder.md, Banlists), rebuilt from YGOPRODeck's `banlist_info` on every import, so
- * they follow the current lists. The first is preselected for a new challenge or deck.
+ * The default banlists (docs/deck-builder.md, Banlists). Current lists are rebuilt from YGOPRODeck's `banlist_info` on
+ * every import, so they follow the current lists; historical lists, which YGOPRODeck doesn't have, come from a file in
+ * server/banlists/. The first is preselected for a new challenge or deck.
  */
 export const DEFAULT_BANLISTS = [
   { slug: 'tcg', name: 'TCG', field: 'ban_tcg' },
   { slug: 'ocg', name: 'OCG', field: 'ban_ocg' },
   { slug: 'goat', name: 'Goat', field: 'ban_goat' },
-  { slug: 'none', name: 'No list', field: null },
+  { slug: 'edison', name: 'Edison', file: 'edison.json' },
+  { slug: 'none', name: 'No list' },
 ] as const;
 
 const LIMITS: Record<string, number> = { Forbidden: 0, Banned: 0, Limited: 1, 'Semi-Limited': 2 };
+
+/** A historical list in server/banlists/: every card it limits, by passcode, with its name for readers of the file. */
+const banlistFile = z.object({
+  name: z.string(),
+  source: z.string(),
+  cards: z.array(z.object({ id: z.number().int(), name: z.string(), limit: z.number().int().min(0).max(2) })),
+});
+
+async function fileLimits(db: Db, file: string): Promise<Record<string, number>> {
+  const list = banlistFile.parse(JSON.parse(await readFile(new URL(`../banlists/${file}`, import.meta.url), 'utf8')));
+  // Like the lists from `banlist_info`, only cards in our database.
+  const known = new Set(
+    (await db.select({ id: cards.id }).from(cards).where(inArray(cards.id, list.cards.map((c) => c.id)))).map((r) => r.id),
+  );
+  return Object.fromEntries(list.cards.filter((c) => known.has(c.id)).map((c) => [c.id, c.limit]));
+}
 
 async function buildDefaultBanlists(db: Db) {
   const rows = await db
@@ -250,12 +268,13 @@ async function buildDefaultBanlists(db: Db) {
     .from(cards)
     .where(sql`${cards.raw} ? 'banlist_info'`);
   for (const list of DEFAULT_BANLISTS) {
-    const limits: Record<string, number> = {};
-    if (list.field)
+    let limits: Record<string, number> = {};
+    if ('field' in list)
       for (const row of rows) {
         const limit = LIMITS[row.info[list.field] ?? ''];
         if (limit !== undefined) limits[row.id] = limit;
       }
+    else if ('file' in list) limits = await fileLimits(db, list.file);
     await db
       .insert(banlists)
       .values({ slug: list.slug, name: list.name, limits })
