@@ -820,7 +820,7 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
               </>
             )}
           >
-            <div ref={setRoot} className={`duel${look.stacked ? ' stacked' : ''}${look.compact ? ' compact' : ''}${look.tight ? ' tight' : ''}${look.typing ? ' typing' : ''}${choosing || choice ? ' choosing' : ''}${drag ? ' dragging' : ''}${smallFrame ? ' small-frame' : ''}`} style={{ '--zone': `${look.zone}px` } as React.CSSProperties}>
+            <div ref={setRoot} className={`duel${look.stacked ? ' stacked' : ''}${look.compact ? ' compact' : ''}${look.tight ? ' tight' : ''}${look.typing ? ' typing' : ''}${choosing || choice ? ' choosing' : ''}${drag ? ' dragging' : ''}${smallFrame ? ' small-frame' : ''}${reduceMotion ? ' reduce-motion' : ''}`} style={{ '--zone': `${look.zone}px` } as React.CSSProperties}>
               {smallFrame && (
                 // Discord's pop-out or grid tile is too small for the board: just the score, until it's full size again.
                 <div className="small-frame-summary">

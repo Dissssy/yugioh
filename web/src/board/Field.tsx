@@ -269,24 +269,26 @@ function FieldCard({
   const choice = useChoice();
   const picking = choice?.state(id, slot) ?? null;
   const act = picking ? () => choice!.toggle(id, slot) : onClick && id ? (el: HTMLElement) => onClick(id, el) : undefined;
+  // Defense Position turns the card with CSS, inside a wrapper that Motion flies between zones. A rotation Motion
+  // animates is reset and put back on every layout update anywhere on the page (each hover in your hand, say), which
+  // made these cards jiggle; and the wrapper keeps its upright box, so cards still fly between zones unsquashed.
   return (
-    <motion.div
-      layout
-      layoutId={id ?? undefined}
-      className={`slot ${marks.classes(id)} ${picking ?? ''}`}
-      animate={{ rotate: view.position === 'defense' ? 90 : 0 }}
-      {...hover(data, view.stats)}
-      onPointerDown={onPress && id ? (e) => onPress(id, e) : undefined}
-      onClick={act ? (e) => act(e.currentTarget) : undefined}
-      data-nav={slot}
-      data-pick={picking || target || marks.pickable(id) ? '' : undefined}
-      tabIndex={-1}
-      role={act || target ? 'button' : undefined}
-      aria-label={data ? `${data.name}, ${view.faceUp ? '' : 'Set, '}${view.position} position` : 'Face-down card'}
-      aria-pressed={picking ? picking === 'picked' : undefined}
-    >
-      <div className="fx" data-slot={slot} data-card-id={id ?? undefined}>
-        <CardFace card={data} faceDown={!view.faceUp} size={imageSize} />
+    <motion.div layout layoutId={id ?? undefined} className="field-card">
+      <div
+        className={`slot ${marks.classes(id)} ${picking ?? ''}${view.position === 'defense' ? ' defense' : ''}`}
+        {...hover(data, view.stats)}
+        onPointerDown={onPress && id ? (e) => onPress(id, e) : undefined}
+        onClick={act ? (e) => act(e.currentTarget) : undefined}
+        data-nav={slot}
+        data-pick={picking || target || marks.pickable(id) ? '' : undefined}
+        tabIndex={-1}
+        role={act || target ? 'button' : undefined}
+        aria-label={data ? `${data.name}, ${view.faceUp ? '' : 'Set, '}${view.position} position` : 'Face-down card'}
+        aria-pressed={picking ? picking === 'picked' : undefined}
+      >
+        <div className="fx" data-slot={slot} data-card-id={id ?? undefined}>
+          <CardFace card={data} faceDown={!view.faceUp} size={imageSize} />
+        </div>
       </div>
     </motion.div>
   );
