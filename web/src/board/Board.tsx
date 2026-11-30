@@ -12,7 +12,7 @@ import { NotifySetting } from '../notify.tsx';
 import { useSettings } from '../settings.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import { Arrows, cardCentre, dropAt, dropCentre, type Point } from './aim.tsx';
-import { RelationArrows } from './relations.tsx';
+import { ReactionArrows, RelationArrows } from './relations.tsx';
 import { dataOf, idOf, imageUrl, preloadImages } from './Card.tsx';
 import { CardTooltipProvider } from './CardTooltip.tsx';
 import { ChoiceBar, ChoiceProvider, pileKey, useBoardChoice, type PileKind } from './choice.tsx';
@@ -225,7 +225,9 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
   }, [shown, sent]);
 
   // Each effect waiting to resolve points at its targets, measured once the board has laid out.
-  const chain = shown?.view.chain;
+  // The last link's own targets are drawn as what a response answers instead (ReactionArrows), while one is awaited.
+  const reacting = shown?.view.waiting?.about ?? null;
+  const chain = reacting && shown?.view.chain.length ? shown.view.chain.slice(0, -1) : shown?.view.chain;
   useLayoutEffect(() => {
     const arrows = (chain ?? []).flatMap((link) => {
       const from = idOf(link.card) && cardCentre(idOf(link.card)!);
@@ -1092,6 +1094,7 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
               )}
               {drag?.kind === 'aim' && <Arrows kind="aim" arrows={[drag]} />}
               {targetArrows.length > 0 && <Arrows kind="target" arrows={targetArrows} />}
+              {ready && !cue && view.waiting?.about && <ReactionArrows about={view.waiting.about} zone={look.zone} layout={settings.tilt} />}
               {ready && !flipped && <RelationArrows players={view.players} root={table} all={settings.allLinks} zone={look.zone} layout={`${settings.tilt}:${cue?.seq}`} />}
               {showKeys && <KeyHelp onClose={() => setShowKeys(false)} />}
               {openPile && (

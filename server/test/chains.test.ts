@@ -114,7 +114,10 @@ describe('a duel with chains', () => {
     // The attack opens the guest a window holding Mirror Force; the admin waits on them.
     expect((await send(admin, { type: 'attack', attacker: ids.speedWarrior, target: 0 })).status).toBe(204);
     view = await until(mine, (v) => v.waiting?.player === 1);
-    expect(view.waiting).toEqual({ player: 1, for: 'respond', cause: "Speed Warrior's attack on Zubaba Knight" });
+    expect(view.waiting).toEqual({ player: 1, for: 'respond', cause: "Speed Warrior's attack on Zubaba Knight",
+      // The board points from the attacker to the attacked monster.
+      about: { from: { seat: 0, row: 'monsters', zone: 0 }, to: [{ seat: 1, row: 'monsters', zone: 0 }] },
+    });
     const offered = await until(theirs, (v) => v.waiting?.player === 1 && !!v.waiting.cause?.includes('attack'));
     expect(offered.actions).toEqual(expect.arrayContaining([{ type: 'activate', card: ids.mirrorForce, effect: 0, zones: null, text: expect.any(String) }, { type: 'pass' }]));
     expect(offered.actions.some((a) => a.type === 'activate' && a.card === ids.trapHole)).toBe(false);

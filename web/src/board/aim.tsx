@@ -32,9 +32,10 @@ function curve(from: Point, to: Point) {
 
 /**
  * Arrows drawn over the board: the one you aim an attack with (`kind` 'aim'), the lines from an activated effect
- * to its targets ('target'), and from a Spell/Trap to the monster it is equipped or tied to ('link', relations.tsx).
+ * to its targets ('target'), from a Spell/Trap to the monster it is equipped or tied to ('link', relations.tsx), and
+ * from what a response window answers to what it did it to ('react', relations.tsx).
  */
-export function Arrows({ arrows, kind }: { arrows: { from: Point; to: Point }[]; kind: 'aim' | 'target' | 'link' }) {
+export function Arrows({ arrows, kind }: { arrows: { from: Point; to: Point }[]; kind: 'aim' | 'target' | 'link' | 'react' }) {
   const head = `arrow-head-${kind}`;
   return (
     <svg className={`arrows ${kind}`} aria-hidden="true">

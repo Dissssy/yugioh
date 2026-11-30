@@ -616,7 +616,7 @@ describe('Xyz Summons', () => {
       t.play(0, { type: 'extraSummon', card: 'ax4', materials: ['a0', 'a1'], zone: 0, position: 'attack' }).play(0, { type: 'endTurn', discard: [] });
       t.play(1, { type: 'enterBattle' }).play(1, { type: 'attack', attacker: 'b0', target: 0 });
       expect(t.state.step).toMatchObject({ at: 'replace', card: 'ax4', player: 0 });
-      expect(viewFor(t.state, 1).waiting).toEqual({ player: 0, for: 'replace', cause: 'Gachi Gachi Gantetsu' });
+      expect(viewFor(t.state, 1).waiting).toEqual({ player: 0, for: 'replace', cause: 'Gachi Gachi Gantetsu', about: { from: { seat: 0, row: 'monsters', zone: 0 }, to: [] } });
       expect(t.refuse(0, { type: 'replace', materials: ['a0', 'a1'] })).toMatch(/exactly 1/);
       t.play(0, { type: 'replace', materials: detach ? ['a1'] : [] });
       // Damage is worked out before the detach: Gantetsu still had 900 ATK.

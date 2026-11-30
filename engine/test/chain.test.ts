@@ -333,7 +333,7 @@ describe('responding to a summon', () => {
   it('opens a window for the opponent, who may activate Trap Hole targeting the summoned monster', () => {
     const t = setup(1);
     expect(t.state.step).toMatchObject({ at: 'respond', priority: 1, cause: { event: 'summoned', card: 'a5', how: 'normal' } });
-    expect(viewFor(t.state, 0).waiting).toEqual({ player: 1, for: 'respond', cause: 'the Normal Summon of Axe Raider' });
+    expect(viewFor(t.state, 0).waiting).toEqual({ player: 1, for: 'respond', cause: 'the Normal Summon of Axe Raider', about: { from: { seat: 0, row: 'monsters', zone: 0 }, to: [] } });
     // Only the responder acts; the summoner waits.
     expect(legalActions(t.state, 0)).toEqual([{ type: 'surrender' }]);
     expect(t.activations(1)).toEqual(['b0']);
@@ -537,8 +537,8 @@ describe('triggers', () => {
       { type: 'surrender' },
     ]);
     // Seat 0 sees only that the duel waits on seat 1.
-    expect(viewFor(t.state, 0).waiting).toEqual({ player: 1, for: 'respond', cause: null });
-    expect(viewFor(t.state, 1).waiting).toEqual({ player: 1, for: 'triggers', cause: null });
+    expect(viewFor(t.state, 0).waiting).toEqual({ player: 1, for: 'respond', cause: null, about: null });
+    expect(viewFor(t.state, 1).waiting).toEqual({ player: 1, for: 'triggers', cause: null, about: null });
     t.play(1, { type: 'pass' });
     expect(t.state.step).toEqual({ at: 'open' });
   });
