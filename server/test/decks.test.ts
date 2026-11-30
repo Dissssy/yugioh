@@ -245,11 +245,15 @@ describe('banlists', () => {
       ['TCG', true],
       ['OCG', true],
       ['Goat', true],
+      ['Edison', true],
       ['No list', true],
     ]);
     const goat = (await new Browser().json<BanlistDetail>(`${h.baseUrl}/api/banlists/${lists[2]!.id}`)).body;
     expect(Object.values(goat.limits).length).toBeGreaterThan(0);
-    expect(lists[3]!.listed).toBe(0);
+    // Edison is the March 2010 TCG list: Pot of Greed Forbidden, Mystical Space Typhoon Limited, Ultimate Offering Semi-Limited.
+    const edison = (await new Browser().json<BanlistDetail>(`${h.baseUrl}/api/banlists/${lists[3]!.id}`)).body;
+    expect([edison.limits[55144522], edison.limits[5318639], edison.limits[80604092]]).toEqual([0, 1, 2]);
+    expect(lists[4]!.listed).toBe(0);
   });
 
   it('keeps a list private until shared, and checks decks and duels against it', async () => {

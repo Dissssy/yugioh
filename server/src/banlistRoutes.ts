@@ -2,7 +2,7 @@
 // decks: private until shared, and anyone who can see one can copy it.
 
 import { Router, type Response } from 'express';
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Banlist, BanlistDetail, BanlistSave, BanlistSummary } from '@yugioh/shared';
 import { DEFAULT_BANLISTS } from './cards.ts';
@@ -63,8 +63,13 @@ export function banlistRoutes(db: Db, catalog: Catalog) {
       .select()
       .from(banlists)
       .where(owner === null ? isNull(banlists.ownerId) : or(isNull(banlists.ownerId), eq(banlists.ownerId, owner)))
-      .orderBy(sql`${banlists.ownerId} is not null`, asc(banlists.id));
-    res.json(rows.map(summary));
+      .orderBy(asc(banlists.id));
+    // The default lists in their own order, then the player's lists, oldest first.
+    const rank = (row: BanlistRow) => {
+      const index = DEFAULT_BANLISTS.findIndex((l) => l.slug === row.slug);
+      return index < 0 ? DEFAULT_BANLISTS.length : index;
+    };
+    res.json(rows.toSorted((a, b) => rank(a) - rank(b)).map(summary));
   });
 
   router.get('/banlists/:id', async (req, res) => {
