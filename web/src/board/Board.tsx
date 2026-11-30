@@ -300,8 +300,11 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
     const c = view.players[me].extra.find((h) => idOf(h) === id);
     return (c && dataOf(c)?.name) ?? 'the monster';
   };
+  /** The name of one of your cards, wherever it is. */
   const cardName = (id: string) => {
-    const c = view.players[me].hand.find((h) => idOf(h) === id);
+    const side = view.players[me];
+    const onField = [...side.monsters, ...side.spellTraps].flatMap((z) => (z ? [z.card] : []));
+    const c = [...side.hand, ...onField, ...side.graveyard, ...side.banished, ...side.extra].find((x) => idOf(x) === id);
     return (c && dataOf(c)?.name) ?? 'the card';
   };
   const placeables = (id: string) => actionsFor(id).filter(isPlaceable);
@@ -555,6 +558,10 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
     />
   );
 
+  /** Your piles holding a card you can act on now: a Graveyard or banished effect, a Summon from the Extra Deck. */
+  const playablePiles = new Set<PileKind>(
+    (['graveyard', 'banished', 'extra'] as const).filter((place) => view.players[me][place].some((c) => playable.has(idOf(c) ?? ''))),
+  );
   /** A pile's viewer: its cards, or for your Deck only the ones you may pick. */
   const pileView = (key: string) => {
     const [seat, place] = key.split(':') as [string, PileKind];
@@ -562,9 +569,9 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
     const whose = Number(seat) === me ? 'Your' : `${side.name}'s`;
     switch (place) {
       case 'graveyard':
-        return { title: `${whose} Graveyard`, cards: side.graveyard };
+        return { title: `${whose} Graveyard`, cards: side.graveyard, mine: Number(seat) === me };
       case 'banished':
-        return { title: `${whose} banished cards`, cards: side.banished };
+        return { title: `${whose} banished cards`, cards: side.banished, mine: Number(seat) === me };
       case 'extra':
         return { title: `${whose} Extra Deck`, cards: side.extra, mine: Number(seat) === me };
       case 'deck':
@@ -668,7 +675,16 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
             ? `Respond to ${dataOf(topLink.card)?.name ?? 'the chain'}?`
             : `Respond to ${waiting.cause ?? 'this'}?`}
       </span>
-      <button className="primary" onClick={() => start(pass)}>
+      {/* Each trigger that can activate, wherever its card is: one in the Graveyard has no glowing card on the field. */}
+      {waiting.for === 'triggers' &&
+        actions
+          .filter((a): a is Activate => a.type === 'activate')
+          .map((a) => (
+            <button key={`${a.card}:${a.effect}`} className="primary" title={a.text} onClick={() => start(a)}>
+              Activate {cardName(a.card)}
+            </button>
+          ))}
+      <button className={waiting.for === 'triggers' ? undefined : 'primary'} onClick={() => start(pass)}>
         {waiting.for === 'triggers' ? "Don't activate" : 'Pass'}
       </button>
     </span>
@@ -725,7 +741,7 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
     onCard: clickOwn,
     onCardPress: pressOwn,
     onPile: (place) => setPile(pileKey(me, place)),
-    extraPlayable: actions.some((a) => a.type === 'extraSummon'),
+    playablePiles,
   };
 
   const yourTurn = view.turnPlayer === me && !view.result && !view.start;
@@ -1049,7 +1065,8 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
                             setMode({ kind: 'materials', action: a, position, chosen: [] });
                           },
                         }))
-                      : [{ label: actionLabel(a, view), run: () => start(a) }],
+                      : // Back to the board when acting from a pile, so what follows (a choice, the chain) is in view.
+                        [{ label: actionLabel(a, view), run: () => (setPile(null), start(a)) }],
                   ),
                   // Reordering the hand by keyboard, where dragging isn't available.
                   ...(myHand.includes(mode.id) && nav.usingKeyboard() && !readOnly ? [{ label: 'Move in hand', run: () => (setMode(idle), setMoving(mode.id)) }] : [])]}

@@ -20,8 +20,8 @@ export interface FieldProps {
   onCardPress?: (id: string, e: React.PointerEvent<HTMLElement>) => void;
   /** Opens a pile's viewer. */
   onPile: (place: PileKind) => void;
-  /** Whether a card in your Extra Deck can be Summoned now, which makes the pile glow. */
-  extraPlayable?: boolean;
+  /** Your piles holding a card you can act on now (Summon from the Extra Deck, a Graveyard effect), which glow. */
+  playablePiles?: ReadonlySet<PileKind>;
 }
 
 export type Row = 'm' | 's';
@@ -35,7 +35,7 @@ export const dropKey = (seat: Seat, row: Row, index: number) => `${seat}:${row}:
  * each column faces the zone across from it.
  */
 export function Field(props: FieldProps) {
-  const { seat, side, mine, turned, onPile, extraPlayable } = props;
+  const { seat, side, mine, turned, onPile, playablePiles } = props;
   const order = (zones: (FieldCardView | null)[]) => {
     const indexed = zones.map((z, i) => [z, i] as const);
     return mine ? indexed : indexed.reverse();
@@ -53,11 +53,12 @@ export function Field(props: FieldProps) {
       top={side.graveyard.at(-1) ?? null}
       count={side.graveyard.length}
       options={options('graveyard')}
+      playable={playablePiles?.has('graveyard')}
       onOpen={() => onPile('graveyard')}
       extra={
         side.banished.length > 0 && (
           <button
-            className={`banished-chip${options('banished') > 0 ? ' pickable' : ''}`}
+            className={`banished-chip${options('banished') > 0 ? ' pickable' : playablePiles?.has('banished') ? ' playable' : ''}`}
             onClick={() => onPile('banished')}
             tabIndex={-1}
             data-nav={`${seat}:banished`}
@@ -88,7 +89,7 @@ export function Field(props: FieldProps) {
       top={side.extra.length > 0 ? { hidden: true } : null}
       count={side.extra.length}
       options={options('extra')}
-      playable={extraPlayable}
+      playable={playablePiles?.has('extra')}
       onOpen={mine ? () => onPile('extra') : undefined}
     />
   );
