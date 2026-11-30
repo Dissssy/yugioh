@@ -79,7 +79,8 @@ main:has(.duel) { max-width: none; padding: 0; }
 .pile-button { display: grid; place-items: center; }
 .banished-chip { position: absolute; top: 2px; font-size: 0.7em; padding: 1px 6px; border-radius: 999px; background: var(--bg); }
 .zone.open { outline: 2px dashed var(--accent); outline-offset: -4px; background: color-mix(in srgb, var(--accent) 10%, transparent); cursor: pointer; }
-.zone.open.foe { outline: 2px solid var(--danger); outline-offset: 2px; background: color-mix(in srgb, var(--danger) 8%, transparent); cursor: crosshair; animation: pulse 1.2s ease-in-out infinite; }
+.zone.open.foe { outline: 2px solid var(--danger); outline-offset: 2px; background: color-mix(in srgb, var(--danger) 8%, transparent); cursor: crosshair; animation: react-pulse 1.2s ease-in-out infinite; }
+@keyframes react-pulse { 50% { opacity: 0.45; } }
 .zone.over { outline-style: solid; background: color-mix(in srgb, var(--accent) 25%, transparent); box-shadow: 0 0 18px 2px var(--glow); }
 .zone.open.foe.over { background: color-mix(in srgb, var(--danger) 25%, transparent); box-shadow: 0 0 18px 2px var(--danger); }
 .lp-plate.open { border: 2px solid var(--danger); }
@@ -88,6 +89,13 @@ main:has(.duel) { max-width: none; padding: 0; }
 .arrows.target { --arrow: var(--gold); z-index: 15; }
 .arrows path { fill: none; stroke: var(--arrow); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--arrow)); }
 .arrows.target > path { stroke-width: 4; stroke-dasharray: 10 8; animation: march 0.8s linear infinite; }
+.arrows.link { --arrow: var(--accent); z-index: 14; }
+.arrows.link > path { stroke-width: 3; opacity: 0.85; }
+.arrows.react { z-index: 16; }
+.arrows.react > path { stroke-width: 4; stroke-dasharray: 10 8; animation: march 0.8s linear infinite; }
+.arrows.react-ring { z-index: 16; }
+.arrows.react-ring rect { fill: none; stroke: var(--danger); stroke-width: 3; filter: drop-shadow(0 0 6px var(--danger)); animation: pulse 1.2s ease-in-out infinite; }
+.quiet.links-toggle[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .arrows marker path { fill: var(--arrow); stroke: none; filter: none; }
 .duel.dragging { cursor: grabbing; }
 .zone.summoned::after {

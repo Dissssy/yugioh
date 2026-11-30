@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /** What a shortcut does on the board, handled by Board. */
-export type Shortcut = 'pass' | 'next' | 'end' | 'confirm' | 'log' | 'chat' | 'ask' | 'mute' | 'help';
+export type Shortcut = 'pass' | 'next' | 'end' | 'confirm' | 'log' | 'chat' | 'ask' | 'mute' | 'links' | 'help';
 
 interface Key {
   keys: string;
@@ -43,6 +43,7 @@ export const KEYS: { group: string; keys: Key[] }[] = [
       { keys: 'T', letter: 't', shortcut: 'chat', does: 'Type in the chat' },
       { keys: 'Q', letter: 'q', shortcut: 'ask', does: 'Ask the judge a question' },
       { keys: 'M', letter: 'm', shortcut: 'mute', does: 'Turn the sound off or back on' },
+      { keys: 'R', letter: 'r', shortcut: 'links', does: 'Show or hide every arrow between related cards (as middle click does)' },
       { keys: 'G', does: 'Go to your next duel that is waiting on you (works on every page)' },
       { keys: '?', letter: '?', shortcut: 'help', does: 'Show these keys' },
     ],

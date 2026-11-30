@@ -1267,6 +1267,24 @@ export interface StartingPlayer {
 }
 
 /** The board as one player sees it. Hidden cards carry no ID and no card data. */
+/**
+ * Who the duel waits on and why. `about` points at what a response window answers, for the board to draw: the card that
+ * did it (the last chain link's card, an attacker, a Summoned monster) and what it did it to (targets, the attacked
+ * monster, the player hit directly); null when there's nothing on the board to point at (a phase starting).
+ */
+export interface Waiting {
+  player: Seat;
+  for: 'respond' | 'triggers' | 'replace' | 'tax';
+  cause: string | null;
+  about: { from: Spot; to: Spot[] } | null;
+}
+
+/**
+ * A place on the board the client can point at: a card on the field by its zone (so a face-down card stays anonymous),
+ * a player's Life Points, or a card anywhere else by its ID.
+ */
+export type Spot = { seat: Seat; row: 'monsters' | 'spellTraps'; zone: number } | { lp: Seat } | { card: string };
+
 export interface PlayerView {
   you: Seat;
   /** Every distinct card in the viewer's own Deck and Extra Deck, so the client can load their images up front. */
@@ -1284,7 +1302,7 @@ export interface PlayerView {
    * window answers ("Axe Raider's attack"). The other player sees the same, whether or not the player can respond.
    */
   /** For `replace`, `cause` names the monster that would be destroyed. */
-  waiting: { player: Seat; for: 'respond' | 'triggers' | 'replace' | 'tax'; cause: string | null } | null;
+  waiting: Waiting | null;
   /** Deciding who goes first, before turn 1; null once the duel is under way. */
   start: StartView | null;
   /** An offer to rewind to before an overturned ruling: what the appeal said, how many log entries it undoes, who accepted. */
@@ -1446,6 +1464,11 @@ export interface FieldCardView {
   materials: CardView[];
   /** Spell Counters on it. */
   spellCounters: number;
+  /**
+   * For a Spell/Trap, the Monster Zone of the monster it is equipped or tied to (`FieldCard.linked`), by zone rather
+   * than card so a face-down monster stays anonymous; else null.
+   */
+  linked: { seat: Seat; zone: number } | null;
 }
 
 export interface PlayerSideView {

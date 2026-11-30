@@ -12,6 +12,7 @@ import { NotifySetting } from '../notify.tsx';
 import { useSettings } from '../settings.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import { Arrows, cardCentre, dropAt, dropCentre, type Point } from './aim.tsx';
+import { ReactionArrows, RelationArrows } from './relations.tsx';
 import { dataOf, idOf, imageUrl, preloadImages } from './Card.tsx';
 import { CardTooltipProvider } from './CardTooltip.tsx';
 import { ChoiceBar, ChoiceProvider, pileKey, useBoardChoice, type PileKind } from './choice.tsx';
@@ -224,7 +225,9 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
   }, [shown, sent]);
 
   // Each effect waiting to resolve points at its targets, measured once the board has laid out.
-  const chain = shown?.view.chain;
+  // The last link's own targets are drawn as what a response answers instead (ReactionArrows), while one is awaited.
+  const reacting = shown?.view.waiting?.about ?? null;
+  const chain = reacting && shown?.view.chain.length ? shown.view.chain.slice(0, -1) : shown?.view.chain;
   useLayoutEffect(() => {
     const arrows = (chain ?? []).flatMap((link) => {
       const from = idOf(link.card) && cardCentre(idOf(link.card)!);
@@ -767,10 +770,13 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
   const stripPrompt = prompt || (readOnly && rollbackNote) || judgeNote || waitNote || null;
 
   /** Runs a shortcut (docs/keyboard.md); false when it does nothing now, so the key keeps its usual meaning. */
+  const toggleLinks = () => updateSettings({ allLinks: !settings.allLinks });
+
   function shortcut(key: Shortcut): boolean {
     if (key === 'help') return (setShowKeys(true), true);
     if (key === 'log') return nav.focusArea('log', true);
     if (key === 'mute') return (updateSettings({ muted: !settings.muted }), true);
+    if (key === 'links') return (toggleLinks(), true);
     if (readOnly) return false;
     switch (key) {
       case 'pass':
@@ -835,7 +841,13 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
                   ))}
                 </div>
               )}
-              <div className={`table${flipped ? ' flipped' : ''}`} ref={setTable}>
+              <div
+                className={`table${flipped ? ' flipped' : ''}`}
+                ref={setTable}
+                // Middle click shows or hides every relationship arrow; pressing it would otherwise start autoscroll.
+                onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+                onAuxClick={(e) => e.button === 1 && (e.preventDefault(), toggleLinks())}
+              >
                 {!ready ? (
                   <div className="duel-loading">Loading cards…</div>
                 ) : (
@@ -946,6 +958,15 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
                   >
                     {settings.muted ? '🔇' : '🔊'}
                   </button>
+                  <button
+                    className="quiet links-toggle"
+                    onClick={toggleLinks}
+                    aria-pressed={settings.allLinks}
+                    title={settings.allLinks ? 'Showing every link between cards (R or middle click)' : 'Show every link between cards (R or middle click)'}
+                    aria-label="Show every link between cards"
+                  >
+                    🔗
+                  </button>
                   <button className="quiet" onClick={() => setShowSettings((s) => !s)} aria-expanded={showSettings}>
                     Settings
                   </button>
@@ -1009,7 +1030,7 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
                     </label>
                     {hasAccount && <OpponentCardsSetting />}
                     {!readOnly && <NotifySetting />}
-                    <p className="muted small">Hold Shift over a card to zoom in. Right-click a card, or press and hold it, to pin its details. Drag cards in your hand to reorder them. Press ? for the keyboard controls.</p>
+                    <p className="muted small">Hold Shift over a card to zoom in. Right-click a card, or press and hold it, to pin its details. Point at a card to see arrows to the cards it is tied to; middle click, R or the 🔗 button shows them all. Drag cards in your hand to reorder them. Press ? for the keyboard controls.</p>
                   </div>
                 )}
                 {!connected && <p className="error">Reconnecting…</p>}
@@ -1073,6 +1094,8 @@ export function Board({ duelId, watching }: { duelId: string; watching?: 'live' 
               )}
               {drag?.kind === 'aim' && <Arrows kind="aim" arrows={[drag]} />}
               {targetArrows.length > 0 && <Arrows kind="target" arrows={targetArrows} />}
+              {ready && !cue && view.waiting?.about && <ReactionArrows about={view.waiting.about} zone={look.zone} layout={settings.tilt} />}
+              {ready && !flipped && <RelationArrows players={view.players} root={table} all={settings.allLinks} zone={look.zone} layout={`${settings.tilt}:${cue?.seq}`} />}
               {showKeys && <KeyHelp onClose={() => setShowKeys(false)} />}
               {openPile && (
                 <PileViewer

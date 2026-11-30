@@ -6,7 +6,7 @@ import { cardOf, continuation, legalActions, onceOk, ruledIllegal } from './rule
 import { fits, scriptProblem } from './script.ts';
 import { flipNegatedByBattle, lockProblem, negated, taxedBy } from './continuous.ts';
 import { locate, summonMatches, summonName } from './state.ts';
-import type { DuelEvent, DuelState, Happening, Seat, When } from './types.ts';
+import type { DuelEvent, DuelState, Happening, Seat, Spot, Waiting, When } from './types.ts';
 import { PHASE_NAMES } from './types.ts';
 
 /** Whether an event is the one an effect of `card` (controlled by `seat`) waits for. */
@@ -145,20 +145,50 @@ export function nextStep(state: DuelState): Next | null {
 }
 
 /** Who the duel waits on in a triggers step or a response window, as a player's view (or a spectator's, null) shows it. */
-export function waitingFor(state: DuelState, seat: Seat | null): { player: Seat; for: 'respond' | 'triggers' | 'replace' | 'tax'; cause: string | null } | null {
+export function waitingFor(state: DuelState, seat: Seat | null): Waiting | null {
   const step = state.step;
-  if (step.at === 'replace') return { player: step.player, for: 'replace', cause: cardOf(state, step.card).name };
-  if (step.at === 'tax') return { player: step.player, for: 'tax', cause: cardOf(state, step.by).name };
+  const point = (from: string, to: string[] = []) => ({ from: spotOf(state, from), to: to.map((id) => spotOf(state, id)) });
+  const top = state.chain.at(-1);
+  if (step.at === 'replace') return { player: step.player, for: 'replace', cause: cardOf(state, step.card).name, about: point(step.card) };
+  if (step.at === 'tax') return { player: step.player, for: 'tax', cause: cardOf(state, step.by).name, about: point(step.by, top ? [top.card] : []) };
   if (step.at === 'respond') {
     // With a chain building, players respond to its last link.
-    const last = state.chain.at(-1);
-    return { player: step.priority, for: 'respond', cause: last ? `the activation of ${cardOf(state, last.card).name}` : describeCause(state, step.cause) };
+    return top
+      ? { player: step.priority, for: 'respond', cause: `the activation of ${cardOf(state, top.card).name}`, about: point(top.card, top.targets) }
+      : { player: step.priority, for: 'respond', cause: describeCause(state, step.cause), about: aboutCause(state, step.cause) };
   }
   if (step.at !== 'triggers') return null;
   const first = pendingTriggers(state)[0];
   if (!first || first.mandatory) return null;
   // The opponent sees a plain wait: whether a trigger is waiting in a hidden place is not theirs to know.
-  return { player: first.player, for: first.player === seat ? 'triggers' : 'respond', cause: null };
+  return { player: first.player, for: first.player === seat ? 'triggers' : 'respond', cause: null, about: null };
+}
+
+/** Where a card is, to point at: its zone while on the field, else the card itself. */
+function spotOf(state: DuelState, id: string): Spot {
+  const at = locate(state, id);
+  return at?.zone === 'monsters' || at?.zone === 'spellTraps' ? { seat: at.seat, row: at.zone, zone: at.index } : { card: id };
+}
+
+/** What a response window with no chain answers, to point at: who attacked what, or the card it happened to. */
+function aboutCause(state: DuelState, cause: Happening | null): Waiting['about'] {
+  if (!cause || cause.event === 'phase') return null;
+  const spot = (id: string) => spotOf(state, id);
+  const foe: Seat = cause.player === 0 ? 1 : 0;
+  switch (cause.event) {
+    case 'attack_declared':
+    case 'damage_step_start':
+    case 'damage_step_end':
+      return { from: spot(cause.card), to: [cause.target ? spot(cause.target) : { lp: foe }] };
+    case 'attacked':
+      return { from: spot(cause.attacker), to: [spot(cause.card)] };
+    case 'battle_destroying':
+      return { from: spot(cause.card), to: [spot(cause.target)] };
+    case 'battle_damage':
+      return { from: spot(cause.card), to: [{ lp: foe }] };
+    default:
+      return { from: spot(cause.card), to: [] };
+  }
 }
 
 /** "Axe Raider's attack", for the response prompt. Every event here is public. */
