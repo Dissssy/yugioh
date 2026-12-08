@@ -263,7 +263,7 @@ describe('best of three', () => {
       return (await post(ethan, `/duels/${id}/ready`, { ready: true })).body as DuelSummary;
     };
 
-    const game1 = (await post(ethan, '/duels', { bestOf3: true })).body as DuelSummary;
+    const game1 = (await post(ethan, '/duels', { bestOf3: true, banlistId: await noList() })).body as DuelSummary;
     expect(game1.match).toEqual({ game: 1, wins: [0, 0], winner: null });
     await post(yugi, `/duels/${game1.id}/join`, {});
     await post(ethan, `/duels/${game1.id}/deck`, { deckId: own.id }, 'PUT');
