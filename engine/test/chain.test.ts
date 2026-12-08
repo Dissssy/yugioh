@@ -10,6 +10,7 @@ import {
   targetMax,
   applyOp,
   costSubstitute,
+  specialSummonProblem,
   viewFor,
   type CardData,
   type CardFilter,
@@ -360,6 +361,15 @@ describe('responding to a summon', () => {
     t.resolve({ type: 'targeted', cards: ['a5'] });
     expect(t.state.players[0].graveyard).toEqual(['a5']);
     expect(t.events).toContainEqual({ type: 'destroyed', cards: ['a5'], by: 0 });
+  });
+
+  it('refuses every Special Summon of a monster that cannot be Special Summoned', () => {
+    const events = stacked(pad([2, 2, 2, 2, 2, 1]), pad([3, 2, 2, 2, 2, 2]));
+    const start = events[0] as Extract<DuelEvent, { type: 'duelStarted' }>;
+    events[0] = { ...start, sheets: { ...start.sheets, 1: sheet(1, effect({ kind: 'continuous', continuous: { apply: 'cannot_special_summon' } })) } };
+    const t = new Table(events);
+    expect(specialSummonProblem(t.state, 0, 'a5')).toBe('Axe Raider cannot be Special Summoned.');
+    expect(specialSummonProblem(t.state, 0, 'a4')).toBeNull();
   });
 
   it("isn't offered for a monster its condition doesn't cover, and the duel moves on by itself", () => {

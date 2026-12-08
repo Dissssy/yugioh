@@ -4,18 +4,20 @@
   "model": "claude-code",
   "effects": [
     {
-      "kind": "condition",
+      "kind": "continuous",
       "speed": 1,
       "mandatory": false,
       "from": "field",
       "opt": "none",
-      "window": "Always",
+      "window": "Wherever this card is",
       "cost": "",
       "effect": "Cannot be Special Summoned.",
       "targets": null,
       "when": null,
       "script": null,
-      "continuous": null,
+      "continuous": {
+        "apply": "cannot_special_summon"
+      },
       "status": "unverified"
     },
     {

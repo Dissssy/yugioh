@@ -103,6 +103,7 @@ function mustBeProperlySummoned(state: DuelState, id: string): boolean {
 /** Why `seat` can't Special Summon this monster by an effect now, or null if they can. */
 export function specialSummonProblem(state: DuelState, seat: Seat, id: string): string | null {
   const card = state.cards[state.instances[id]!.code]!;
+  if (state.sheets[card.code]?.effects.some((e) => e.continuous?.apply === 'cannot_special_summon')) return `${card.name} cannot be Special Summoned.`;
   if (specialSummonForbidden(state, seat, id)) return `An effect stops you Special Summoning ${card.name} this turn.`;
   // From the Extra Deck, an effect that says so may Special Summon it directly (Trishula, Zero Dragon of the Ice Barrier).
   if (mustBeProperlySummoned(state, id) && !state.properlySummoned.includes(id) && locate(state, id)?.zone !== 'extra') {

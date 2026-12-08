@@ -438,6 +438,7 @@ export type Forbidden = (typeof FORBIDDEN)[number];
  * - `attack_cost`: this card can attack only by paying `lp` of its controller's LP each time (Dark Elf).
  * - `lure`: the controller's opponent's monsters can attack only the monsters this applies to, and not directly
  *   (Ring of Magnetism: "linked").
+ * - `cannot_special_summon`: this card can't be Special Summoned, wherever it is ("Cannot be Special Summoned").
  * - `destroyed_after_targeted`: after a card effect that targets this face-up card resolves, this card is destroyed
  *   if it is still face-up on the field (Spirit Reaper).
  * - `mark_attackers`: a monster that fits `filter` and attacks this card is marked once the battle is fought.
@@ -498,7 +499,8 @@ export type Continuous =
   | { apply: 'attack_cost'; lp: number }
   | { apply: 'lure'; to: 'self' | 'linked' }
   | { apply: 'mark_attackers'; filter: CardFilter; mark: AttackerMark; turns: number }
-  | { apply: 'destroyed_after_targeted' };
+  | { apply: 'destroyed_after_targeted' }
+  | { apply: 'cannot_special_summon' };
 
 export type AttackerMark = 'no_attack' | 'destroy';
 
