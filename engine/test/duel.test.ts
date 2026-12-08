@@ -365,14 +365,23 @@ class Table {
 const filler = (n: number, code = 1) => Array<number>(n).fill(code);
 
 describe('starting a duel', () => {
-  const dealt = () => {
+  const dealt = (chooser?: Seat) => {
     let seed = 1;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     return startDuel(
-      { players: [{ name: 'A', main: filler(40), extra: [7] }, { name: 'B', main: filler(40, 2), extra: [] }], cards, sheets },
+      { players: [{ name: 'A', main: filler(40), extra: [7] }, { name: 'B', main: filler(40, 2), extra: [] }], cards, sheets, ...(chooser === undefined ? {} : { chooser }) },
       random,
     );
   };
+
+  it("skips rock-paper-scissors in a match's later game: the loser of the last game chooses", () => {
+    const t = new Table(dealt(1));
+    expect(viewFor(t.state, 0).start).toEqual({ at: 'order', chooser: 1, hands: null });
+    expect(legalActions(t.state, 0).map((a) => a.type)).toEqual(['surrender']);
+    expect(t.refuse(0, { type: 'chooseOrder', goFirst: true })).toMatch(/loser of the last game/);
+    t.play(1, { type: 'chooseOrder', goFirst: true });
+    expect([t.state.turn, t.state.turnPlayer]).toEqual([1, 1]);
+  });
 
   it('shuffles and deals nothing until rock-paper-scissors decides who goes first', () => {
     const t = new Table(dealt());

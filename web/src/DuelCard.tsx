@@ -1,4 +1,4 @@
-import type { DuelOutcome, DuelPlayer, DuelStatus, DuelSummary, GamePreview } from '@yugioh/shared';
+import type { DuelOutcome, DuelPlayer, DuelStatus, DuelSummary, GamePreview, MatchScore } from '@yugioh/shared';
 import { Link } from 'react-router';
 import { CopyLink } from './CopyLink.tsx';
 import { moveText } from './duelFeed.tsx';
@@ -35,6 +35,7 @@ export function DuelCard({ duel, preview }: { duel: DuelSummary; preview?: GameP
         ) : (
           <span className={`pill ${duel.status}`}>{statusText[duel.status]}</span>
         )}
+        {duel.match && <span>{matchText(duel.match, duel.players, duel.yourSeat)}</span>}
         <span className="muted">
           {challenge} · {formatDate(duel.finishedAt ?? duel.createdAt)}
         </span>
@@ -82,6 +83,16 @@ function OpenSeat() {
 }
 
 /** "You won: D-abco surrendered on turn 6", from the viewer's side when they played. */
+/** A best of three's game and score, seat 0's wins first ("Game 2 of 3 · 1–0"), or who won it once it's over. */
+export function matchText(match: MatchScore, players: DuelSummary['players'], yourSeat: 0 | 1 | null): string {
+  const [a, b] = match.wins;
+  if (match.winner === null) return `Game ${match.game} of 3 · ${a}–${b}`;
+  const score = `${Math.max(a, b)}–${Math.min(a, b)}`;
+  if (match.winner === yourSeat) return `You won the match ${score}`;
+  if (yourSeat !== null) return `You lost the match ${score}`;
+  return `${players[match.winner]?.name ?? 'Seat ' + match.winner} won the match ${score}`;
+}
+
 export function outcomeText(result: DuelOutcome, players: DuelSummary['players'], yourSeat: 0 | 1 | null): string {
   // A duel can end before its first turn, during rock-paper-scissors.
   const on = result.turn === 0 ? 'before the first turn' : `on turn ${result.turn}`;

@@ -86,7 +86,7 @@ function initialState(start: Extract<DuelEvent, { type: 'duelStarted' }>): DuelS
     marks: [],
     lingering: [],
     chain: [],
-    step: { at: 'rps', picks: [null, null], last: null },
+    step: start.chooser === undefined ? { at: 'rps', picks: [null, null], last: null } : { at: 'order', chooser: start.chooser, hands: null },
     happened: [],
     resolvedLinks: 0,
     attack: null,

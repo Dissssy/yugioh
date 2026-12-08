@@ -1,9 +1,9 @@
 import { get } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addBlocker, deckProblems, isSideSwap, matchesTerms, NO_BANLIST, parseQuery, parseYdk, setTerm, termValue, toYdk, type BanlistDetail, type BanlistSummary, type CardUsage, type CatalogCard, type DeckDetail, type DeckList, type DeckSave, type DeckSummary, type DuelDeck, type DuelSummary, type RuleCard } from '@yugioh/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { syncCards, toCardData } from '../src/cards.ts';
-import { matches, users } from '../src/db/schema.ts';
+import { matchEvents, matches, users } from '../src/db/schema.ts';
 import { ADMIN_EMAIL, Browser, startHarness, type Harness } from './harness.ts';
 
 describe('deck rules', () => {
@@ -235,6 +235,75 @@ describe("players' decks", () => {
     const sided = { ...reordered, main: deck.main.slice(1), side: [...deck.side, deck.main[0]!] };
     expect((await post(yugi, `/duels/${duel.id}/deck`, sided, 'PUT')).status).toBe(422);
     expect((await post(yugi, `/duels/${duel.id}/ready`, { ready: true })).status).toBe(200);
+  });
+});
+
+describe('best of three', () => {
+  it('plays games until a player wins two, Side Decking between them, the loser of each game choosing who goes first', async () => {
+    const ethan = await player('admin', 'Ethan');
+    const yugi = await player('yugi', 'Yugi');
+    const main = sample.main.map((c) => c.code);
+    const single = main.find((code) => main.filter((c) => c === code).length === 1)!;
+    const other = main.find((code) => code !== single)!;
+    const own = (await post(ethan, '/decks', save({ name: 'Registered', side: [single] }))).body as DeckSummary;
+    const summary = async (id: string) => (await ethan.json<DuelSummary>(`${h.baseUrl}/api/duels/${id}`)).body;
+    const finish = async (id: string, loser: Browser) => {
+      expect((await loser.json(`${h.baseUrl}/api/duels/${id}/intents`, { method: 'POST', body: '{"type":"surrender","flip":false}' })).status).toBe(204);
+      for (let i = 0; i < 50 && (await summary(id)).status !== 'finished'; i++) await new Promise((r) => setTimeout(r, 20));
+      return summary(id);
+    };
+    const chooser = async (id: string) => {
+      const [first] = await h.db.select().from(matchEvents).where(and(eq(matchEvents.matchId, id), eq(matchEvents.seq, 0)));
+      return (first!.event as { chooser?: number }).chooser;
+    };
+    const readyBoth = async (id: string) => {
+      expect((await post(yugi, `/duels/${id}/ready`, { ready: true })).status).toBe(200);
+      return (await post(ethan, `/duels/${id}/ready`, { ready: true })).body as DuelSummary;
+    };
+
+    const game1 = (await post(ethan, '/duels', { bestOf3: true })).body as DuelSummary;
+    expect(game1.match).toEqual({ game: 1, wins: [0, 0], winner: null });
+    await post(yugi, `/duels/${game1.id}/join`, {});
+    await post(ethan, `/duels/${game1.id}/deck`, { deckId: own.id }, 'PUT');
+    await post(yugi, `/duels/${game1.id}/deck`, { deckId: premade[1]!.id }, 'PUT');
+    expect((await readyBoth(game1.id)).status).toBe('active');
+    // Rock-paper-scissors decides the first game.
+    expect(await chooser(game1.id)).toBeUndefined();
+    expect((await finish(game1.id, yugi)).match).toEqual({ game: 1, wins: [1, 0], winner: null });
+
+    // Yugi goes to Side Deck before readying; the next game starts from each deck as it was.
+    const asked = await post(yugi, `/duels/${game1.id}/rematch`, { ready: false });
+    expect(asked.status).toBe(201);
+    const game2 = asked.body as DuelSummary;
+    expect(game2).toMatchObject({ status: 'preparing', rematchOf: game1.id, match: { game: 2, wins: [1, 0], winner: null }, players: [{ ready: false }, { ready: false }] });
+    const { deck } = (await ethan.json<{ deck: DuelDeck }>(`${h.baseUrl}/api/duels/${game2.id}/deck`)).body;
+    expect(deck.side).toEqual([single]);
+    // Between games, only one-for-one Side Deck swaps: no other deck, no other change.
+    expect((await post(ethan, `/duels/${game2.id}/deck`, { deckId: premade[0]!.id }, 'PUT')).status).toBe(422);
+    const at = deck.main.indexOf(other);
+    const sided = { name: deck.name, main: deck.main.map((c, i) => (i === at ? single : c)), extra: deck.extra, side: [other] };
+    expect((await post(ethan, `/duels/${game2.id}/deck`, { ...sided, side: [] }, 'PUT')).status).toBe(422);
+    expect((await post(ethan, `/duels/${game2.id}/deck`, sided, 'PUT')).status).toBe(200);
+    expect((await readyBoth(game2.id)).status).toBe('active');
+    // Yugi lost game 1, so Yugi chooses who goes first, with no rock-paper-scissors.
+    expect(await chooser(game2.id)).toBe(1);
+    expect((await finish(game2.id, ethan)).match).toEqual({ game: 2, wins: [1, 1], winner: null });
+
+    const game3 = (await post(ethan, `/duels/${game2.id}/rematch`, {})).body as DuelSummary;
+    expect(game3.match).toEqual({ game: 3, wins: [1, 1], winner: null });
+    // The sided deck carries over, and swapping back to the registered deck is a swap too.
+    expect((await ethan.json<{ deck: DuelDeck }>(`${h.baseUrl}/api/duels/${game3.id}/deck`)).body.deck.side).toEqual([other]);
+    expect((await post(yugi, `/duels/${game3.id}/ready`, { ready: true })).status).toBe(200);
+    expect(await chooser(game3.id)).toBe(0);
+    const over = await finish(game3.id, yugi);
+    expect(over.match).toEqual({ game: 3, wins: [2, 1], winner: 0 });
+    expect((await summary(game1.id)).match).toEqual({ game: 1, wins: [1, 0], winner: null });
+
+    // Once it's over, a rematch is a new match from the decks as the match began.
+    const next = (await post(yugi, `/duels/${game3.id}/rematch`, { ready: false })).body as DuelSummary;
+    expect(next.match).toEqual({ game: 1, wins: [0, 0], winner: null });
+    expect((await ethan.json<{ deck: DuelDeck }>(`${h.baseUrl}/api/duels/${next.id}/deck`)).body.deck.side).toEqual([single]);
+    expect((await post(ethan, `/duels/${next.id}/deck`, { deckId: premade[0]!.id }, 'PUT')).status).toBe(200);
   });
 });
 

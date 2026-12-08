@@ -80,6 +80,11 @@ const DECK_RULES: [boolean, string, string][] = [
   [true, 'Premade decks only', 'Changed only by Side Deck swaps'],
 ];
 
+const MATCH_RULES: [boolean, string, string][] = [
+  [false, 'Single duel', 'One game'],
+  [true, 'Best of 3', 'First to two wins, Side Decking between games'],
+];
+
 /** A new challenge. In the Discord Activity it is an open game there; in a DM, the DM's game. */
 export function NewChallenge({ dm = false }: { dm?: boolean }) {
   const navigate = useNavigate();
@@ -87,9 +92,10 @@ export function NewChallenge({ dm = false }: { dm?: boolean }) {
   const banlists = useBanlists();
   const [banlistId, setBanlistId] = useState<number | null>(null);
   const [premadeOnly, setPremadeOnly] = useState(false);
+  const [bestOf3, setBestOf3] = useState(false);
   const banlist = banlistId ?? banlists.data?.find((b) => b.isDefault)?.id;
   const create = useMutation({
-    mutationFn: () => api<DuelSummary>('/duels', { method: 'POST', body: JSON.stringify({ banlistId: banlist, premadeOnly }) }),
+    mutationFn: () => api<DuelSummary>('/duels', { method: 'POST', body: JSON.stringify({ banlistId: banlist, premadeOnly, bestOf3 }) }),
     onSuccess: (duel) => {
       void queryClient.invalidateQueries({ queryKey: ['duels'] });
       void queryClient.invalidateQueries({ queryKey: ['open-games'] });
@@ -120,6 +126,17 @@ export function NewChallenge({ dm = false }: { dm?: boolean }) {
         <div className="options" role="radiogroup" aria-label="Decks">
           {DECK_RULES.map(([premade, title, detail]) => (
             <button key={title} role="radio" aria-checked={premadeOnly === premade} className={`option${premadeOnly === premade ? ' on' : ''}`} onClick={() => setPremadeOnly(premade)}>
+              <strong>{title}</strong>
+              <span className="small muted">{detail}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <span className="small">Match</span>
+        <div className="options" role="radiogroup" aria-label="Match">
+          {MATCH_RULES.map(([three, title, detail]) => (
+            <button key={title} role="radio" aria-checked={bestOf3 === three} className={`option${bestOf3 === three ? ' on' : ''}`} onClick={() => setBestOf3(three)}>
               <strong>{title}</strong>
               <span className="small muted">{detail}</span>
             </button>

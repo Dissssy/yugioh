@@ -156,11 +156,13 @@ export interface DuelSetup {
   players: [{ name: string; main: number[]; extra: number[] }, { name: string; main: number[]; extra: number[] }];
   cards: Record<number, CardData>;
   sheets: Record<number, EffectSheet>;
+  /** Who chooses to go first, when that's already decided (a later game of a match); left out, rock-paper-scissors decides. */
+  chooser?: Seat;
 }
 
 /**
- * Shuffles the Decks. The players then decide who goes first with rock-paper-scissors, and the opening hands are dealt
- * once the winner has chosen. `random` returns [0, 1), like Math.random.
+ * Shuffles the Decks. The players then decide who goes first with rock-paper-scissors (unless `chooser` already
+ * does), and the opening hands are dealt once the chooser has chosen. `random` returns [0, 1), like Math.random.
  */
 export function startDuel(setup: DuelSetup, random: () => number): DuelEvent[] {
   const instances: Record<string, { code: number; owner: Seat }> = {};
@@ -182,7 +184,7 @@ export function startDuel(setup: DuelSetup, random: () => number): DuelEvent[] {
     return { name: p.name, deck: shuffle(p.main.map(make), random), extra: p.extra.map(make) };
   }) as [{ name: string; deck: string[]; extra: string[] }, { name: string; deck: string[]; extra: string[] }];
 
-  return [{ type: 'duelStarted', cards: setup.cards, sheets: setup.sheets, instances, players }];
+  return [{ type: 'duelStarted', cards: setup.cards, sheets: setup.sheets, instances, players, ...(setup.chooser === undefined ? {} : { chooser: setup.chooser }) }];
 }
 
 /** What each pick beats. */
@@ -202,7 +204,8 @@ function decideStart(run: Run, seat: Seat, intent: Extract<Intent, { type: 'rps'
     if (a && b) run.emit({ type: 'rpsShown', hands: [a, b], winner: a === b ? null : BEATS[a] === b ? 0 : 1 });
     return;
   }
-  check(step.at === 'order' && step.chooser === seat, 'Only the winner of rock-paper-scissors chooses who goes first.');
+  check(step.at === 'order', 'Who goes first is decided.');
+  check(step.chooser === seat, step.hands ? 'Only the winner of rock-paper-scissors chooses who goes first.' : 'Only the loser of the last game chooses who goes first.');
   const first = intent.goFirst ? seat : other(seat);
   run.emit({ type: 'orderChosen', player: seat, first });
   run.emit({ type: 'drew', player: first, count: OPENING_HAND });
