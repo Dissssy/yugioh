@@ -1,0 +1,64 @@
+{
+  "code": 44508094,
+  "textHash": "2f5d7cdcee57bf2305f1f3d44a65e342fc60fdd0771c8fac80edeef0ba87e38c",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "quick",
+      "speed": 2,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "When a card or effect is activated that would destroy a card(s) on the field",
+      "cost": "Tribute this card",
+      "effect": "Negate the activation, and if you do, destroy it.",
+      "targets": null,
+      "when": {
+        "event": "activated",
+        "self": false,
+        "filter": null,
+        "how": [],
+        "canMiss": false,
+        "by": null,
+        "targeting": null
+      },
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": false,
+      "from": "graveyard",
+      "opt": "none",
+      "window": "During the End Phase, if this effect was activated this turn (and was not negated)",
+      "cost": "",
+      "effect": "You can Special Summon this card from your GY.",
+      "targets": null,
+      "when": {
+        "event": "end_phase",
+        "self": false,
+        "filter": null,
+        "how": [],
+        "canMiss": false,
+        "by": null,
+        "targeting": null
+      },
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": null,
+    "tunerFilter": null,
+    "nonTuners": {
+      "min": 1,
+      "max": null,
+      "filter": null
+    }
+  },
+  "normalSummon": true
+}

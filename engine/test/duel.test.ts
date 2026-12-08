@@ -267,8 +267,8 @@ const sheets: Record<number, EffectSheet> = {
     ),
     materials: { summon: 'xyz', level: 2, count: 2 },
   },
-  7: { ...sheet(7), materials: { summon: 'synchro', tuner: 'Junk Synchron', nonTuners: { min: 1, max: null } } },
-  15: { ...sheet(15), materials: { summon: 'synchro', tuner: null, nonTuners: { min: 1, max: null } } },
+  7: { ...sheet(7), materials: { summon: 'synchro', tuner: 'Junk Synchron', tunerFilter: null, nonTuners: { min: 1, max: null, filter: null } } },
+  15: { ...sheet(15), materials: { summon: 'synchro', tuner: null, tunerFilter: null, nonTuners: { min: 1, max: null, filter: null } } },
   17: {
     ...sheet(
       17,
@@ -487,13 +487,28 @@ describe('summoning', () => {
     const mine = viewFor(t.state, 0);
     expect(mine.players[0].monsters[0]?.card).toMatchObject({ id: 'a1' });
   });
+
+  it('Special Summons face-down when an effect says so, hiding the monster from the opponent', () => {
+    const t = new Table(stacked([1, ...filler(39)], filler(40, 2)));
+    const op = { op: 'special_summon', card: 'a0', controller: 0, zone: 0, banish_when_leaves: false, face_down: true } as const;
+    const ctx = { player: 0, source: '', stage: 'resolution', random: () => 0 } as const;
+    expect(applyOp(t.state, { ...op, position: 'attack' }, ctx)).toMatchObject({ ok: false, error: /Defense Position/ });
+    const done = applyOp(t.state, { ...op, position: 'defense' }, ctx);
+    if (!done.ok) throw new Error(done.error);
+    done.events.forEach((e) => t.push(e));
+    expect(t.state.players[0].monsters[0]).toMatchObject({ id: 'a0', faceUp: false, position: 'defense' });
+    const theirLog = logFor(t.events, 1);
+    expect(JSON.stringify(theirLog)).not.toContain('a0');
+    expect(theirLog.map((e) => e.text)).toContain('Yusei Special Summoned a monster in face-down defense position');
+    expect(viewFor(t.state, 1).players[0].monsters[0]?.card).toEqual({ hidden: true });
+  });
 });
 
 describe('Extra Monster Zones', () => {
   /** Yusei's Junk Warrior (ax0) in his left Extra Monster Zone, on turn 2 (Yuma's) or 3 (Yusei's). */
   function withJunkWarrior(deck0: number[], deck1: number[], turn: 2 | 3) {
     const t = new Table(stacked(deck0, deck1));
-    t.push({ type: 'specialSummoned', player: 0, card: 'ax0', zone: 5, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'ax0', zone: 5, position: 'attack', faceDown: false });
     t.play(0, { type: 'endTurn', discard: [] });
     if (turn === 3) t.play(1, { type: 'endTurn', discard: [] });
     return t;
@@ -549,7 +564,7 @@ describe('Synchro Summons', () => {
   /** Yusei's monsters put on the field directly, on his turn 3 (so they could attack). */
   function board(codes: number[]) {
     const t = new Table(stacked([...codes, ...filler(40 - codes.length)], filler(40, 2)));
-    codes.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: 'attack' }));
+    codes.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: 'attack', faceDown: false }));
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] });
     return t;
   }
@@ -570,6 +585,14 @@ describe('Synchro Summons', () => {
     // Tune Warrior isn't Junk Synchron; Junk Synchron with Tune Warrior is two Tuners.
     expect(synchro(t, 'ax0')).toMatchObject({ options: [{ materials: ['a2', 'a1'] }] });
     expect(synchro(t, 'ax1')).toBeUndefined();
+  });
+
+  it('needs a Tuner and non-Tuners that fit the filters the text describes ("1 "Blackwing" Tuner", "non-Tuner DARK monsters")', () => {
+    const t = board([16, 13, 19, 14]);
+    // Both Tuners are Level 3 and both non-Tuners Level 2, but only Junk Synchron and Speed Warrior fit.
+    const materials = { summon: 'synchro' as const, tuner: null, tunerFilter: filter({ places: [], named: 'Junk' }), nonTuners: { min: 1, max: null, filter: filter({ places: [], named: 'Speed' }) } };
+    t.state = { ...t.state, sheets: { ...t.state.sheets, 7: { ...t.state.sheets[7]!, materials } } };
+    expect(synchro(t, 'ax0')).toMatchObject({ options: [{ materials: ['a1', 'a3'] }] });
   });
 
   it('sends the materials to the GY and puts the monster where the player chose, without using the Normal Summon', () => {
@@ -600,8 +623,8 @@ describe('Xyz Summons', () => {
   /** Yusei's monsters on the field on his turn 3, and Yuma's, put there directly. */
   function board(codes: number[], theirs: number[] = []) {
     const t = new Table(stacked([...codes, ...filler(40 - codes.length)], [...theirs, ...filler(40 - theirs.length, 2)]));
-    codes.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: 'attack' }));
-    theirs.forEach((_, i) => t.push({ type: 'specialSummoned', player: 1, card: `b${i}`, zone: i, position: 'attack' }));
+    codes.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: 'attack', faceDown: false }));
+    theirs.forEach((_, i) => t.push({ type: 'specialSummoned', player: 1, card: `b${i}`, zone: i, position: 'attack', faceDown: false }));
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] });
     return t;
   }
@@ -677,7 +700,7 @@ describe('continuous effects', () => {
   /** Yusei's monsters on the field on his turn 3, put there directly in the positions given. */
   function board(codes: number[], defense: number[] = []) {
     const t = new Table(stacked([...codes, ...filler(40 - codes.length)], filler(40, 2)));
-    codes.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: defense.includes(i) ? 'defense' : 'attack' }));
+    codes.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: defense.includes(i) ? 'defense' : 'attack', faceDown: false }));
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] });
     return t;
   }
@@ -724,8 +747,8 @@ describe('restrictions', () => {
   /** Monsters put on the field directly, Yusei's then Yuma's, on Yuma's turn 4 (so his can attack). */
   function board(mine: number[], theirs: number[]) {
     const t = new Table(stacked([...mine, ...filler(40 - mine.length)], [...theirs, ...filler(40 - theirs.length, 2)]));
-    mine.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: 'attack' }));
-    theirs.forEach((_, i) => t.push({ type: 'specialSummoned', player: 1, card: `b${i}`, zone: i, position: 'attack' }));
+    mine.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${i}`, zone: i, position: 'attack', faceDown: false }));
+    theirs.forEach((_, i) => t.push({ type: 'specialSummoned', player: 1, card: `b${i}`, zone: i, position: 'attack', faceDown: false }));
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] }).play(0, { type: 'endTurn', discard: [] });
     return t.play(1, { type: 'enterBattle' });
   }
@@ -750,7 +773,7 @@ describe('restrictions', () => {
 
   it('remain on the field and stop attacks until the End Phase of the opponent\'s third turn', () => {
     const t = new Table(stacked([24, ...filler(39)], [3, ...filler(39, 2)]));
-    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack', faceDown: false });
     t.play(0, { type: 'activate', card: 'a0', effect: 1, zone: 0 }).push({ type: 'linkResolved' });
     expect(t.state.players[0].spellTraps[0]).toMatchObject({ id: 'a0', faceUp: true, activatedTurn: 1 });
     for (const turn of [2, 4, 6]) {
@@ -782,7 +805,7 @@ describe('battle changes, locks and protection', () => {
   function board(mine: number[], theirs: number[], defense: string[] = []) {
     const t = new Table(stacked([...mine, ...filler(40 - mine.length)], [...theirs, ...filler(40 - theirs.length, 2)]));
     const put = (player: Seat, prefix: string, codes: number[]) =>
-      codes.forEach((_, i) => t.push({ type: 'specialSummoned', player, card: `${prefix}${i}`, zone: i, position: defense.includes(`${prefix}${i}`) ? 'defense' : 'attack' }));
+      codes.forEach((_, i) => t.push({ type: 'specialSummoned', player, card: `${prefix}${i}`, zone: i, position: defense.includes(`${prefix}${i}`) ? 'defense' : 'attack', faceDown: false }));
     put(0, 'a', mine);
     put(1, 'b', theirs);
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] }).play(0, { type: 'endTurn', discard: [] });
@@ -837,7 +860,7 @@ describe('battle changes, locks and protection', () => {
 
   it('stop Tribute Summons but not Tribute Sets', () => {
     const t = new Table(stacked([42, ...filler(39)], [1, 3, ...filler(38, 2)]));
-    t.push({ type: 'specialSummoned', player: 0, card: 'a0', zone: 0, position: 'attack' }, { type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a0', zone: 0, position: 'attack', faceDown: false }, { type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack', faceDown: false });
     t.play(0, { type: 'endTurn', discard: [] });
     const summons = legalActions(t.state, 1).flatMap((a) => (a.type === 'normalSummon' || a.type === 'setMonster') && a.card === 'b1' ? [a.type] : []);
     expect(summons).toEqual(['setMonster']);
@@ -847,7 +870,7 @@ describe('battle changes, locks and protection', () => {
   it('make Spells be Set first and activated on a later turn, and allow one Spell/Trap a turn', () => {
     const spells = (t: Table, seat: Seat) => legalActions(t.state, seat).flatMap((a) => (a.type === 'activate' ? [a.card] : []));
     const w = new Table(stacked([9, 41, ...filler(38)], filler(40, 2)));
-    w.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack' });
+    w.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack', faceDown: false });
     expect(spells(w, 0)).toEqual([]);
     expect(viewFor(w.state, 0).blocked.find((b) => b.card === 'a0')?.reason).toMatch(/Set first/);
     w.play(0, { type: 'setSpellTrap', card: 'a0', zone: 0 });
@@ -857,7 +880,7 @@ describe('battle changes, locks and protection', () => {
 
     // A Quick-Play Set on your turn waits for your next turn, not your opponent's.
     const q = new Table(stacked([51, 41, ...filler(38)], filler(40, 2)));
-    q.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack' });
+    q.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack', faceDown: false });
     q.play(0, { type: 'setSpellTrap', card: 'a0', zone: 0 }).play(0, { type: 'endTurn', discard: [] });
     q.play(1, { type: 'enterBattle' });
     expect(q.state).toMatchObject({ turnPlayer: 1, phase: 'battle', step: { at: 'open' } });
@@ -865,7 +888,7 @@ describe('battle changes, locks and protection', () => {
     expect(spells(q, 0)).toEqual(['a0']);
 
     const m = new Table(stacked([9, 9, ...filler(38)], [43, ...filler(39, 2)]));
-    m.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack' });
+    m.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack', faceDown: false });
     expect(spells(m, 0)).toEqual(['a0', 'a1']);
     m.play(0, { type: 'activate', card: 'a0', effect: 0, zone: 0 }).push({ type: 'linkResolved' });
     expect(spells(m, 0)).toEqual([]);
@@ -873,7 +896,7 @@ describe('battle changes, locks and protection', () => {
 
     // The limit is on Spell/Trap Cards: a face-up Continuous Spell's own effect is still free to use, and isn't counted.
     const c = new Table(stacked([52, 9, ...filler(38)], [43, ...filler(39, 2)]));
-    c.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack' });
+    c.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack', faceDown: false });
     c.play(0, { type: 'activate', card: 'a0', effect: 0, zone: 0 }).push({ type: 'linkResolved' });
     expect(legalActions(c.state, 0).flatMap((a) => (a.type === 'activate' ? [`${a.card}:${a.effect}`] : []))).toEqual(['a0:1']);
   });
@@ -881,7 +904,7 @@ describe('battle changes, locks and protection', () => {
   it('keep cards from being destroyed by Spell and Trap effects, or affected by Extra Deck monsters', () => {
     // Yuma's Spell (in his hand) can't destroy Dai-sojo; his monster's effect can.
     const t = new Table(stacked([44, 1, ...filler(38)], [9, ...filler(39, 2)]));
-    t.push({ type: 'specialSummoned', player: 0, card: 'a0', zone: 0, position: 'attack' }, { type: 'specialSummoned', player: 0, card: 'a1', zone: 1, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a0', zone: 0, position: 'attack', faceDown: false }, { type: 'specialSummoned', player: 0, card: 'a1', zone: 1, position: 'attack', faceDown: false });
     op(t, { op: 'destroy', cards: ['a0', 'a1'] }, 'b0');
     expect(t.state.players[0].graveyard).toEqual(['a1']);
     op(t, { op: 'destroy', cards: ['a0'] }, 'b1');
@@ -918,8 +941,8 @@ describe('leaving the field, names and Synchro Material', () => {
 
   it('banish a monster Special Summoned "but banish it when it leaves the field", wherever it would go', () => {
     const t = new Table(stacked([1, 1, ...filler(38)], filler(40, 2)));
-    op(t, { op: 'special_summon', card: 'a0', controller: 0, position: 'attack', zone: 0, banish_when_leaves: true });
-    op(t, { op: 'special_summon', card: 'a1', controller: 0, position: 'attack', zone: 1, banish_when_leaves: true });
+    op(t, { op: 'special_summon', card: 'a0', controller: 0, position: 'attack', face_down: false, zone: 0, banish_when_leaves: true });
+    op(t, { op: 'special_summon', card: 'a1', controller: 0, position: 'attack', face_down: false, zone: 1, banish_when_leaves: true });
     op(t, { op: 'destroy', cards: ['a0'] });
     op(t, { op: 'move', card: 'a1', to: 'hand' });
     expect(t.state.players[0].banished).toEqual(['a0', 'a1']);
@@ -947,7 +970,7 @@ describe('leaving the field, names and Synchro Material', () => {
 
   it('let a Tuner stand in for a named one, and keep monsters that say so from being Synchro Material', () => {
     const t = new Table(stacked([48, 1, 49, 13, ...filler(36)], filler(40, 2)));
-    ['a0', 'a1', 'a2', 'a3'].forEach((card, zone) => t.push({ type: 'specialSummoned', player: 0, card, zone, position: 'attack' }));
+    ['a0', 'a1', 'a2', 'a3'].forEach((card, zone) => t.push({ type: 'specialSummoned', player: 0, card, zone, position: 'attack', faceDown: false }));
     const synchro = (id: string) => legalActions(t.state, 0).find((a) => a.type === 'extraSummon' && a.card === id);
     // Junk Warrior needs Junk Synchron: Quickdraw Synchron (Level 1) stands in with Axe Raider, but not with
     // Ronintoadin (also Level 4), which is never Synchro Material.
@@ -967,17 +990,17 @@ describe('summoning procedures', () => {
     const t = new Table(stacked([31, 31, 32, 13, 14, ...filler(35)], filler(40, 2)));
     expect(procedures(t)).toEqual([]);
     expect(viewFor(t.state, 0).blocked.find((b) => b.card === 'a0')?.reason).toMatch(/WATER/);
-    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack', faceDown: false });
     expect(procedures(t)).toMatchObject([{ card: 'a0', effect: 0, zones: null }]);
     t.play(0, { type: 'activate', card: 'a0', effect: 0, zone: null });
     expect(t.state.chain).toEqual([]);
     expect(t.state.step.at).toBe('open');
     // The server pays the cost and makes the Summon from the script, then the checkpoint follows.
-    op(t, { op: 'special_summon', card: 'a0', controller: 0, position: 'defense', zone: 1, banish_when_leaves: false });
+    op(t, { op: 'special_summon', card: 'a0', controller: 0, position: 'defense', face_down: false, zone: 1, banish_when_leaves: false });
     op(t, { op: 'forbid', player: 0, what: 'special_summon', filter: fromHand, except: null });
     t.push(procedureDone(t.state, 'a0'));
     expect(t.state.players[0].monsters[1]).toMatchObject({ id: 'a0', position: 'defense', summoned: { how: 'special', turn: 1 } });
-    expect(applyOp(t.state, { op: 'special_summon', card: 'a3', controller: 0, position: 'attack', zone: 2, banish_when_leaves: false }, { player: 0, source: '', stage: 'resolution', random: () => 0 })).toMatchObject({ ok: false, error: /stops/ });
+    expect(applyOp(t.state, { op: 'special_summon', card: 'a3', controller: 0, position: 'attack', face_down: false, zone: 2, banish_when_leaves: false }, { player: 0, source: '', stage: 'resolution', random: () => 0 })).toMatchObject({ ok: false, error: /stops/ });
     expect(logFor(t.events, 1).map((e) => e.text)).toContain("Yusei can't Special Summon a monster in their hand this turn");
     // The Normal Summon is still there, but not for a monster that can't be Normal Summoned.
     expect(legalActions(t.state, 0).filter((a) => a.type === 'normalSummon').map((a) => 'card' in a && a.card)).toEqual(['a3', 'a4']);
@@ -986,7 +1009,7 @@ describe('summoning procedures', () => {
 
   it('can ban Special Summons of high-Level monsters, Synchro Summons included', () => {
     const t = new Table(stacked([13, 14, ...filler(38)], filler(40, 2)));
-    t.push({ type: 'specialSummoned', player: 0, card: 'a0', zone: 0, position: 'attack' }, { type: 'specialSummoned', player: 0, card: 'a1', zone: 1, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a0', zone: 0, position: 'attack', faceDown: false }, { type: 'specialSummoned', player: 0, card: 'a1', zone: 1, position: 'attack', faceDown: false });
     expect(legalActions(t.state, 0).some((a) => a.type === 'extraSummon' && a.card === 'ax0')).toBe(true);
     op(t, { op: 'forbid', player: 0, what: 'special_summon', filter: filter({ places: [], side: 'you', faceUp: null, level: { min: 5, max: null } }), except: null });
     expect(legalActions(t.state, 0).some((a) => a.type === 'extraSummon')).toBe(false);
@@ -994,14 +1017,14 @@ describe('summoning procedures', () => {
 
   it('are offered when the Tribute they cost frees the only Monster Zone', () => {
     const t = new Table(stacked([53, ...filler(39)], filler(40, 2)));
-    ['a1', 'a2', 'a3', 'a4', 'a5'].forEach((card, zone) => t.push({ type: 'specialSummoned', player: 0, card, zone, position: 'attack' }));
+    ['a1', 'a2', 'a3', 'a4', 'a5'].forEach((card, zone) => t.push({ type: 'specialSummoned', player: 0, card, zone, position: 'attack', faceDown: false }));
     expect(procedures(t)).toMatchObject([{ card: 'a0', effect: 0 }]);
   });
 
   it("can't be used after the thing their whole-turn ban forbids was already done this turn", () => {
     const t = new Table(stacked([54, 3, ...filler(38)], filler(40, 2)));
     expect(scriptProblem(t.state, 0, 'a0', 0, null)).toBeNull();
-    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack', faceDown: false });
     expect(scriptProblem(t.state, 0, 'a0', 0, null)).toMatch(/already Special Summoned a card with Level 5 or more/);
     // It still counts once the monster has left the field.
     t.push({ type: 'moved', card: 'a1', owner: 0, from: 'monsters', to: 'graveyard' });
@@ -1012,12 +1035,12 @@ describe('summoning procedures', () => {
 
   it('must be used before another effect can Special Summon the monster, and again once it is back in the hand', () => {
     const t = new Table(stacked([55, ...filler(39)], filler(40, 2)));
-    const revive = (card: string) => applyOp(t.state, { op: 'special_summon', card, controller: 0, position: 'attack', zone: 0, banish_when_leaves: false }, { player: 0, source: '', stage: 'resolution', random: () => 0 });
+    const revive = (card: string) => applyOp(t.state, { op: 'special_summon', card, controller: 0, position: 'attack', zone: 0, banish_when_leaves: false, face_down: false }, { player: 0, source: '', stage: 'resolution', random: () => 0 });
     t.push({ type: 'discarded', player: 0, cards: ['a0'] });
     expect(revive('a0')).toMatchObject({ ok: false, error: /own procedure/ });
     t.push({ type: 'moved', card: 'a0', owner: 0, from: 'graveyard', to: 'hand' });
     t.play(0, { type: 'activate', card: 'a0', effect: 0, zone: null });
-    op(t, { op: 'special_summon', card: 'a0', controller: 0, position: 'attack', zone: 0, banish_when_leaves: false });
+    op(t, { op: 'special_summon', card: 'a0', controller: 0, position: 'attack', face_down: false, zone: 0, banish_when_leaves: false });
     t.push(procedureDone(t.state, 'a0'));
     t.push({ type: 'moved', card: 'a0', owner: 0, from: 'monsters', to: 'graveyard' });
     expect(revive('a0')).toMatchObject({ ok: true });
@@ -1030,7 +1053,7 @@ describe('summoning procedures', () => {
 
   it('count the cards each player controls for "4 or more cards than you"', () => {
     const t = new Table(stacked([33, ...filler(39)], filler(40, 2)));
-    const foe = (i: number) => t.push({ type: 'specialSummoned', player: 1, card: `b${i}`, zone: i, position: 'attack' });
+    const foe = (i: number) => t.push({ type: 'specialSummoned', player: 1, card: `b${i}`, zone: i, position: 'attack', faceDown: false });
     [0, 1, 2].forEach(foe);
     expect(scriptProblem(t.state, 0, 'a0', 0, null)).toMatch(/4 more cards/);
     foe(3);
@@ -1061,7 +1084,7 @@ describe('control and Tokens', () => {
 
   it('takes control until the End Phase: the monster attacks for its new controller, then goes back', () => {
     const t = new Table(stacked(filler(40), [3, ...filler(39, 2)]));
-    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 2, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 2, position: 'attack', faceDown: false });
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] });
     expect(applyOp(t.state, { op: 'take_control', card: 'b0', controller: 1, zone: 0, until: null }, { player: 0, source: '', stage: 'resolution', random: () => 0 })).toMatchObject({ ok: false });
     op(t, { op: 'take_control', card: 'b0', controller: 0, zone: 4, until: 'end_phase' });
@@ -1076,7 +1099,7 @@ describe('control and Tokens', () => {
 
   it('sends a monster taken for good to its owner\'s GY when it is destroyed', () => {
     const t = new Table(stacked(filler(40), [3, ...filler(39, 2)]));
-    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack', faceDown: false });
     op(t, { op: 'take_control', card: 'b0', controller: 0, zone: 0, until: null });
     op(t, { op: 'destroy', cards: ['b0'] });
     expect(t.state.players[1].graveyard).toEqual(['b0']);
@@ -1099,7 +1122,7 @@ describe('control and Tokens', () => {
 
   it('pays a cost only the picked effect has', () => {
     const t = new Table(stacked(filler(40), [3, ...filler(39, 2)]));
-    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'attack', faceDown: false });
     const tribute = { do: 'move', cards: { from: 'choose', filter: filter({ side: 'you', faceUp: null }), min: 1, max: 1, rank: null, distinct: false, includeSelf: false }, to: 'graveyard' } as const;
     const script: Script = {
       conditions: [],
@@ -1113,7 +1136,7 @@ describe('control and Tokens', () => {
     };
     const withScript = (state: DuelState): DuelState => ({ ...state, sheets: { ...state.sheets, 8: sheet(8, { ...effect('activation'), script }) } });
     expect(feasibleOptions(withScript(t.state), script, 0, 'a0')).toEqual([0]);
-    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 0, position: 'attack', faceDown: false });
     expect(feasibleOptions(withScript(t.state), script, 0, 'a0')).toEqual([0, 1]);
   });
 });
@@ -1133,7 +1156,7 @@ describe('equipped and tied cards', () => {
   /** Yusei's monsters on the field and Spells/Traps in his hand (or Set on turn 1), on his turn 3. */
   function board(monsters: number[], cards: number[], set = false) {
     const t = new Table(stacked([...cards, ...monsters, ...filler(40 - cards.length - monsters.length)], filler(40, 2)));
-    monsters.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${cards.length + i}`, zone: i, position: 'attack' }));
+    monsters.forEach((_, i) => t.push({ type: 'specialSummoned', player: 0, card: `a${cards.length + i}`, zone: i, position: 'attack', faceDown: false }));
     if (set) cards.forEach((_, i) => t.play(0, { type: 'setSpellTrap', card: `a${i}`, zone: i }));
     t.play(0, { type: 'endTurn', discard: [] }).play(1, { type: 'endTurn', discard: [] });
     return t;
@@ -1187,11 +1210,11 @@ describe('equipped and tied cards', () => {
     expect(t.state.players[0].monsters[1]).toMatchObject({ id: 'a2', position: 'attack' });
     // A Dragon that arrives in Attack Position is changed at once, until the card is gone.
     t.push({ type: 'moved', card: 'a1', owner: 0, from: 'monsters', to: 'hand' });
-    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 2, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 2, position: 'attack', faceDown: false });
     expect(t.state.players[0].monsters[2]).toMatchObject({ id: 'a1', position: 'defense' });
     t.push({ type: 'moved', card: 'a0', owner: 0, from: 'spellTraps', to: 'graveyard' });
     t.push({ type: 'moved', card: 'a1', owner: 0, from: 'monsters', to: 'hand' });
-    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 3, position: 'attack' });
+    t.push({ type: 'specialSummoned', player: 0, card: 'a1', zone: 3, position: 'attack', faceDown: false });
     expect(t.state.players[0].monsters[3]).toMatchObject({ id: 'a1', position: 'attack' });
   });
 
@@ -1278,7 +1301,7 @@ describe('timing', () => {
       const t = new Table(stacked([28, ...filler(39)], [1, ...filler(39, 2)]));
       t.play(0, { type: 'normalSummon', card: 'a0', tributes: [], zone: 0 }).play(0, { type: 'endTurn', discard: [] });
       if (set) t.play(1, { type: 'setMonster', card: 'b0', tributes: [], zone: 0 });
-      else t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'defense' });
+      else t.push({ type: 'specialSummoned', player: 1, card: 'b0', zone: 0, position: 'defense', faceDown: false });
       t.play(1, { type: 'endTurn', discard: [] }).play(0, { type: 'enterBattle' }).play(0, { type: 'attack', attacker: 'a0', target: 0 });
       if (set) {
         // A face-down monster isn't a face-up Defense Position one, so nothing fires and the battle goes on.
@@ -1582,13 +1605,13 @@ describe('activating effects', () => {
     expect(refused({ op: 'modify_stats', card: 'a1', atk: 500, def: 0, atk_set: null, def_set: null, level_delta: 0, level_set: null, until: 'end_of_turn' })).toMatch(/not on the field/);
     expect(refused({ op: 'declare_targets', cards: ['a1'] })).toMatch(/activated/);
     // An effect may Special Summon an Extra Deck monster straight from the Extra Deck (Trishula, Zero Dragon of the Ice Barrier).
-    expect(applyOp(t.state, { op: 'special_summon', card: 'ax0', controller: 0, position: 'attack', zone: 0, banish_when_leaves: false }, ctx).ok).toBe(true);
-    expect(refused({ op: 'special_summon', card: 'a6', controller: 0, position: 'attack', zone: 5, banish_when_leaves: false })).toMatch(/isn't an empty Main Monster Zone/);
+    expect(applyOp(t.state, { op: 'special_summon', card: 'ax0', controller: 0, position: 'attack', face_down: false, zone: 0, banish_when_leaves: false }, ctx).ok).toBe(true);
+    expect(refused({ op: 'special_summon', card: 'a6', controller: 0, position: 'attack', face_down: false, zone: 5, banish_when_leaves: false })).toMatch(/isn't an empty Main Monster Zone/);
   });
 
   it('special summons from the Deck and shuffles it, and searches stay hidden from the opponent', () => {
     const t = new Table(stacked([1, 1, 1, 1, 1, 2, 5, 3, ...filler(32)], filler(40, 2)));
-    ops(t, [{ op: 'special_summon', card: 'a6', controller: 0, position: 'defense', zone: 3, banish_when_leaves: false }]);
+    ops(t, [{ op: 'special_summon', card: 'a6', controller: 0, position: 'defense', face_down: false, zone: 3, banish_when_leaves: false }]);
     expect(t.state.players[0].monsters[3]).toMatchObject({ id: 'a6', faceUp: true, position: 'defense' });
     expect(t.state.players[0].deck).toHaveLength(34);
     ops(t, [{ op: 'move', card: 'a7', to: 'hand' }]);
@@ -1642,7 +1665,7 @@ describe('activating effects', () => {
   it("looks at the top of the opponent's Deck privately, and keeps targeted-proof monsters from being targeted", () => {
     const t = new Table(stacked([67, 66, ...filler(38)], filler(40, 2)));
     t.play(0, { type: 'normalSummon', card: 'a0', tributes: [], zone: 0 });
-    ops(t, [{ op: 'special_summon', card: 'a1', controller: 0, position: 'attack', zone: 1, banish_when_leaves: false }]);
+    ops(t, [{ op: 'special_summon', card: 'a1', controller: 0, position: 'attack', face_down: false, zone: 1, banish_when_leaves: false }]);
     const top = deckTop(t.state, { from: 'deck_top', player: 'opponent', count: 5 }, 0);
     expect(top).toEqual(t.state.players[1].deck.slice(0, 5));
     ops(t, [{ op: 'look', cards: top }]);
@@ -1673,13 +1696,13 @@ describe('activating effects', () => {
     expect(viewFor(t.state, 1).players[0].monsters[0]!.stats).toMatchObject({ atk: 2400, def: 650 });
   });
 
-  it("lets a player Tribute an opponent's monster an effect allows, and makes them (Soul Exchange)", () => {
+  it("lets a player Tribute an opponent's monster an effect allows, without making them (Soul Exchange)", () => {
     const t = new Table(stacked([1, 3, ...filler(38)], filler(40, 2)));
     t.play(0, { type: 'normalSummon', card: 'a0', tributes: [], zone: 0 }).play(0, { type: 'endTurn', discard: [] });
     t.play(1, { type: 'normalSummon', card: 'b0', tributes: [], zone: 0 }).play(1, { type: 'endTurn', discard: [] });
     ops(t, [{ op: 'allow_tribute', player: 0, card: 'b0' }]);
     expect(legalActions(t.state, 0)).toContainEqual(expect.objectContaining({ type: 'normalSummon', card: 'a1', tributeFrom: ['a0', 'b0'] }));
-    expect(t.refuse(0, { type: 'normalSummon', card: 'a1', tributes: ['a0'], zone: 1 })).toMatch(/must Tribute Dark Blade/);
+    expect(decide(t.state, 0, { type: 'normalSummon', card: 'a1', tributes: ['a0'], zone: 1 })).toMatchObject({ ok: true });
     t.play(0, { type: 'normalSummon', card: 'a1', tributes: ['b0'], zone: 1 });
     expect(t.state.players[1].graveyard).toEqual(['b0']);
     expect(t.state.players[0].monsters.map((m) => m?.id ?? null).slice(0, 2)).toEqual(['a0', 'a1']);

@@ -12,6 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { desc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { CardData } from '@yugioh/engine';
+import { parseYdk, type ParsedYdk } from '@yugioh/shared';
 import type { Db, Tx } from './db/client.ts';
 import { banlists, cardImports, cards, decks } from './db/schema.ts';
 import { importSheetFiles } from './sheets.ts';
@@ -19,15 +20,20 @@ import { type SimpleCard, simpleSheet } from './simple-sheets.ts';
 
 export const YGOPRODECK_API = 'https://db.ygoprodeck.com/api/v7';
 
-/** The premade decks, each exactly the cards printed in one YGOPRODeck set. */
-export const PREMADE_DECKS = [
+/**
+ * The premade decks: a product, exactly the cards printed in one YGOPRODeck set (`set`), or a list from
+ * server/premade-decks/ (`ydk`), such as edisonformat.net's Edison starter decks.
+ */
+export const PREMADE_DECKS: readonly ({ slug: string; name: string } & ({ set: string } | { ydk: string }))[] = [
   { slug: '5ds-2008', name: "Yu-Gi-Oh! 5D's Starter Deck (2008)", set: "Starter Deck: Yu-Gi-Oh! 5D's" },
   { slug: 'dawn-of-the-xyz', name: 'Starter Deck: Dawn of the Xyz', set: 'Starter Deck: Dawn of the Xyz' },
   { slug: 'duelist-toolbox', name: 'Starter Deck: Duelist Toolbox', set: 'Starter Deck: Duelist Toolbox' },
   { slug: 'freezing-chains', name: 'Structure Deck: Freezing Chains', set: 'Structure Deck: Freezing Chains' },
   { slug: 'yugi-2002', name: 'Starter Deck: Yugi (2002)', set: 'Starter Deck: Yugi' },
   { slug: 'kaiba-2002', name: 'Starter Deck: Kaiba (2002)', set: 'Starter Deck: Kaiba' },
-] as const;
+  { slug: 'edison-blackwing', name: 'Edison: Blackwing', ydk: 'edison-blackwing.ydk' },
+  { slug: 'edison-vayu-turbo', name: 'Edison: Vayu Turbo', ydk: 'edison-vayu-turbo.ydk' },
+];
 
 /**
  * Every English TCG set by release date (server/card-sets.json, docs/card-pool.md): its list code, name, kind, release
@@ -79,12 +85,12 @@ const printedIn = (names: string[]) => sql`exists (select 1 from jsonb_array_ele
 export async function poolCardIds(db: Db): Promise<number[]> {
   const printed = await db.select({ id: cards.id }).from(cards).where(printedIn(await poolSetNames()));
   const byYear = await db.select().from(cards).where(printedIn(await setNamesThrough()));
-  const premade = await db.select({ main: decks.main, extra: decks.extra }).from(decks).where(sql`${decks.slug} is not null`);
+  const premade = await db.select({ main: decks.main, extra: decks.extra, side: decks.side }).from(decks).where(sql`${decks.slug} is not null`);
   return [
     ...new Set([
       ...printed.map((r) => r.id),
       ...byYear.filter(isFreeCard).map((r) => r.id),
-      ...premade.flatMap((d) => [...d.main, ...d.extra]),
+      ...premade.flatMap((d) => [...d.main, ...d.extra, ...d.side]),
     ]),
   ];
 }
@@ -134,6 +140,8 @@ export async function syncCards(db: Db, options: SyncOptions) {
     });
     log(`Imported ${all.length} cards.`);
   }
+  // Every time, so an edit to the errata file applies without waiting for a new YGOPRODeck version.
+  await applyErrata(db);
   // From our copy every time, so a deck added to PREMADE_DECKS appears without waiting for a new YGOPRODeck version.
   await buildPremadeDecks(db);
   await buildDefaultBanlists(db);
@@ -141,6 +149,24 @@ export async function syncCards(db: Db, options: SyncOptions) {
   // Cards new to the database get their sheets from the repository (the server's start imports the rest).
   const imported = await importSheetFiles(db);
   if (imported) log(`Imported ${imported} effect sheets from server/effect-sheets/.`);
+}
+
+const errataFile = z.object({ source: z.string(), cards: z.array(z.object({ name: z.string(), text: z.string(), rulings: z.array(z.string()) })) });
+
+/** Edison's texts for the cards that worked differently in April 2010 (server/errata/edison.json), by card name. */
+export async function edisonErrata(): Promise<Map<string, string>> {
+  const file = errataFile.parse(JSON.parse(await readFile(new URL('../errata/edison.json', import.meta.url), 'utf8')));
+  return new Map(file.cards.map((c) => [c.name, `${c.text}\n\nEdison rulings:\n${c.rulings.map((r) => `● ${r}`).join('\n')}`]));
+}
+
+/** A card's text as the site plays it: Edison's, where its errata differs, else YGOPRODeck's. */
+export const playedText = (errata: Map<string, string>, name: string, desc: string) => errata.get(name) ?? desc;
+
+/** Gives the cards with Edison errata their Edison text, which their effect sheets are written from. */
+async function applyErrata(db: Db) {
+  for (const [name, text] of await edisonErrata()) {
+    await db.update(cards).set({ text, textHash: createHash('sha256').update(text).digest('hex') }).where(sql`${cards.name} = ${name} and ${cards.text} <> ${text}`);
+  }
 }
 
 async function getJson(url: string): Promise<unknown> {
@@ -211,8 +237,32 @@ function copiesIn(card: ApiCard, set: string): string[] {
   return [...families.values()].reduce<string[]>((best, codes) => (codes.length > best.length ? codes : best), []);
 }
 
+/** The cards of a premade deck's .ydk file, by passcode, which must all be in our database. */
+export async function readPremadeYdk(file: string): Promise<ParsedYdk> {
+  return parseYdk(await readFile(new URL(`../premade-decks/${file}`, import.meta.url), 'utf8'), (code) => ({ code, extraDeck: false }));
+}
+
+async function ydkDeck(db: Db, file: string) {
+  const listed = await readPremadeYdk(file);
+  const ids = [...new Set([...listed.main, ...listed.side])];
+  const rows = await db.select({ id: cards.id, frameType: cards.frameType }).from(cards).where(inArray(cards.id, ids));
+  const extraDeck = new Map(rows.map((r) => [r.id, isExtraDeck(r.frameType)]));
+  const unknown = ids.filter((id) => !extraDeck.has(id));
+  if (unknown.length > 0) throw new Error(`${file} names cards we don't have: ${unknown.join(', ')}`);
+  const deck = [...listed.main];
+  return { main: deck.filter((id) => !extraDeck.get(id)), extra: deck.filter((id) => extraDeck.get(id)), side: listed.side };
+}
+
 async function buildPremadeDecks(db: Db) {
   for (const deck of PREMADE_DECKS) {
+    if ('ydk' in deck) {
+      const { main, extra, side } = await ydkDeck(db, deck.ydk);
+      await db
+        .insert(decks)
+        .values({ slug: deck.slug, name: deck.name, main, extra, side })
+        .onConflictDoUpdate({ target: decks.slug, set: { name: deck.name, main, extra, side } });
+      continue;
+    }
     const rows = await db
       .select({ raw: cards.raw })
       .from(cards)
@@ -237,19 +287,23 @@ async function buildPremadeDecks(db: Db) {
  * server/banlists/. The first is preselected for a new challenge or deck.
  */
 export const DEFAULT_BANLISTS = [
+  { slug: 'edison', name: 'Edison', file: 'edison.json' },
   { slug: 'tcg', name: 'TCG', field: 'ban_tcg' },
   { slug: 'ocg', name: 'OCG', field: 'ban_ocg' },
   { slug: 'goat', name: 'Goat', field: 'ban_goat' },
-  { slug: 'edison', name: 'Edison', file: 'edison.json' },
   { slug: 'none', name: 'No list' },
 ] as const;
 
 const LIMITS: Record<string, number> = { Forbidden: 0, Banned: 0, Limited: 1, 'Semi-Limited': 2 };
 
-/** A historical list in server/banlists/: every card it limits, by passcode, with its name for readers of the file. */
+/**
+ * A historical list in server/banlists/: every card it limits, by passcode, with its name for readers of the file, and
+ * every card legal in its format (`legal`). A pool card the format doesn't have didn't exist yet, so the list forbids it.
+ */
 const banlistFile = z.object({
   name: z.string(),
   source: z.string(),
+  legal: z.array(z.number().int()),
   cards: z.array(z.object({ id: z.number().int(), name: z.string(), limit: z.number().int().min(0).max(2) })),
 });
 
@@ -259,7 +313,10 @@ async function fileLimits(db: Db, file: string): Promise<Record<string, number>>
   const known = new Set(
     (await db.select({ id: cards.id }).from(cards).where(inArray(cards.id, list.cards.map((c) => c.id)))).map((r) => r.id),
   );
-  return Object.fromEntries(list.cards.filter((c) => known.has(c.id)).map((c) => [c.id, c.limit]));
+  const limits: Record<string, number> = Object.fromEntries(list.cards.filter((c) => known.has(c.id)).map((c) => [c.id, c.limit]));
+  const legal = new Set(list.legal);
+  for (const id of await poolCardIds(db)) if (!legal.has(id)) limits[id] = 0;
+  return limits;
 }
 
 async function buildDefaultBanlists(db: Db) {

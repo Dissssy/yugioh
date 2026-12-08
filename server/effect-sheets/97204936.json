@@ -6,9 +6,11 @@
   "materials": {
     "summon": "synchro",
     "tuner": null,
+    "tunerFilter": null,
     "nonTuners": {
       "min": 1,
-      "max": null
+      "max": null,
+      "filter": null
     }
   },
   "normalSummon": true

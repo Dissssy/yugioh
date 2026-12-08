@@ -1,0 +1,24 @@
+{
+  "code": 15800838,
+  "textHash": "44f106e6153606f04e2802c7e220abbb7f2c1c268e5f289a845c861dbce7c188",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 2,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Normal Trap",
+      "cost": "",
+      "effect": "Declare 1 card name; if that card is in your opponent's hand, they must discard all copies of it, otherwise you discard 1 random card.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

@@ -1,6 +1,6 @@
 {
   "code": 26202165,
-  "textHash": "164cb49bf9ebbeb2d2a11218178de2b76619691505c2be2fc19459b8b39e156f",
+  "textHash": "93ce24490e71032ce8e90128ccc0679aa42d336be5efd8a98071e52769b51e7e",
   "model": "claude-code",
   "effects": [
     {
@@ -8,10 +8,10 @@
       "speed": 1,
       "mandatory": true,
       "from": "graveyard",
-      "opt": "hard",
+      "opt": "none",
       "window": "If this card is sent from the field to the GY",
       "cost": "",
-      "effect": "Add 1 monster with 1500 or less ATK from your Deck to your hand, but you cannot activate cards, or the effects of cards, with that name for the rest of this turn.",
+      "effect": "Add 1 monster with 1500 or less ATK from your Deck to your hand.",
       "targets": null,
       "when": {
         "event": "sent_to_graveyard",
@@ -66,12 +66,6 @@
                   "includeSelf": false
                 },
                 "to": "hand"
-              },
-              {
-                "do": "lock_names",
-                "cards": {
-                  "from": "moved"
-                }
               }
             ]
           }

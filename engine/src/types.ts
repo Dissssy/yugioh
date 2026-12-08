@@ -81,13 +81,14 @@ export type SummonKind = 'normal' | 'flip' | 'special' | 'fusion' | 'synchro' | 
 
 /**
  * How an Extra Deck monster is Summoned, as data code checks. Synchro: exactly one face-up Tuner (`tuner` names the one
- * it needs, or null for any) and `nonTuners` face-up non-Tuner monsters, whose current Levels add up to this card's
- * Level; they go to the GY. Xyz: `count` face-up monsters of current Level `level`, attached to it as materials.
+ * it needs, `tunerFilter` describes it, as for "1 "Blackwing" Tuner" or "1 EARTH Tuner"; null for any) and `nonTuners`
+ * face-up non-Tuner monsters that fit its `filter` ("non-Tuner DARK monsters"; null for any), whose current Levels add
+ * up to this card's Level; they go to the GY. Xyz: `count` face-up monsters of current Level `level`, attached to it as materials.
  * Fusion: one monster for each of `materials`; an effect Fusion Summons it (the `fusion_summon` step).
  */
 export type Materials =
   | { summon: 'fusion'; materials: FusionMaterial[] }
-  | { summon: 'synchro'; tuner: string | null; nonTuners: { min: number; max: number | null } }
+  | { summon: 'synchro'; tuner: string | null; tunerFilter: CardFilter | null; nonTuners: { min: number; max: number | null; filter: CardFilter | null } }
   | { summon: 'xyz'; level: number; count: number };
 
 /** One Fusion Material: a card name exactly ("Dark Magician"), or a description ("1 Dragon monster"). */
@@ -241,13 +242,19 @@ export interface Token {
  * Kinds of counters. `standby` counts a card's Standby Phases, for effects that grow each Standby Phase (Stim-Pack,
  * Castle of Dark Illusions); it is never shown as a counter on the card.
  */
-export type Counter = 'spell' | 'standby';
+export const COUNTERS = ['spell', 'standby', 'wedge'] as const;
+export type Counter = (typeof COUNTERS)[number];
+/** A counter's name, as cards and the log say it. */
+export const COUNTER_NAMES: Record<Counter, string> = { spell: 'Spell Counter', standby: 'Standby Phase counter', wedge: 'Wedge Counter' };
+/** "1 Spell Counter", "2 Wedge Counters"; null for "all Wedge Counters". */
+export const countersText = (counter: Counter, count: number | null) => `${count ?? 'all'} ${COUNTER_NAMES[counter]}${count === 1 ? '' : 's'}`;
 
 export type Step =
   | { do: 'destroy'; cards: Selection }
   | { do: 'move'; cards: Selection; to: Destination }
   /** `choice`: the activating player picks Attack or Defense Position. `banishWhenLeaves`: "but banish it when it leaves the field". */
-  | { do: 'special_summon'; cards: Selection; position: Position | 'choice'; banishWhenLeaves: boolean }
+  /** `face_down`: in face-down Defense Position ("Special Summon ... in face-down Defense Position"). */
+  | { do: 'special_summon'; cards: Selection; position: Position | 'choice' | 'face_down'; banishWhenLeaves: boolean }
   /**
    * The activating player looks at the top `count` cards of their Deck and puts each back on the top (in the same
    * order), or on the bottom if `bottom` allows (Dark Tinker).
@@ -296,7 +303,8 @@ export type Step =
   /** Places counters on each card selected, up to `max` on a card (null: no limit). */
   | { do: 'add_counters'; cards: Selection; counter: Counter; count: number; max: number | null }
   /** Removes counters from the card selected (a cost: "remove 1 Spell Counter from this card"). */
-  | { do: 'remove_counters'; cards: Selection; counter: Counter; count: number }
+  /** `all`: every such counter from every selected card that has any ("remove all Wedge Counters from your opponent's monsters"). */
+  | { do: 'remove_counters'; cards: Selection; counter: Counter; count: number | 'all' }
   /** The selected monsters' control passes to the activating player, until the End Phase or (null) for good. */
   | { do: 'take_control'; cards: Selection; until: 'end_phase' | null }
   /** The activating player gives control of the selected monsters they control to their opponent, for good (Mushroom Man #2). */
@@ -376,8 +384,8 @@ export type Step =
   /** Until the End Phase, every effect that adds to or subtracts from ATK or DEF does the opposite (Reverse Trap). */
   | { do: 'reverse_stat_changes' }
   /**
-   * This turn, the activating player can Tribute the selected monster of their opponent's as if they controlled it,
-   * and when they Tribute, they must Tribute it (Soul Exchange).
+   * This turn, the activating player can Tribute the selected monster of their opponent's as if they controlled it
+   * (Soul Exchange; under Edison's text they need not).
    */
   | { do: 'allow_tribute'; cards: Selection }
   /** The activating player Normal Summons or Sets 1 monster from their hand now, on top of their usual one (Ultimate Offering). */
@@ -437,6 +445,9 @@ export type Forbidden = (typeof FORBIDDEN)[number];
  * - `attack_cost`: this card can attack only by paying `lp` of its controller's LP each time (Dark Elf).
  * - `lure`: the controller's opponent's monsters can attack only the monsters this applies to, and not directly
  *   (Ring of Magnetism: "linked").
+ * - `cannot_special_summon`: this card can't be Special Summoned, wherever it is ("Cannot be Special Summoned").
+ * - `destroyed_after_targeted`: after a card effect that targets this face-up card resolves, this card is destroyed
+ *   if it is still face-up on the field (Spirit Reaper).
  * - `mark_attackers`: a monster that fits `filter` and attacks this card is marked once the battle is fought.
  *   `no_attack`: it can't attack on its controller's next turn (Electric Lizard). `destroy`: it is destroyed in the End
  *   Phase of its controller's `turns`th turn after the attack (Steel Scorpion).
@@ -459,7 +470,7 @@ export type Continuous =
   | {
       apply: 'lock';
       player: 'you' | 'opponent' | 'both';
-      cannot: 'activate' | 'tribute_summon';
+      cannot: 'activate' | 'tribute_summon' | 'special_summon';
       filter: CardFilter | null;
       perTurn: number | null;
       setFirst: boolean;
@@ -494,7 +505,9 @@ export type Continuous =
   | { apply: 'win_with_hand'; names: string[] }
   | { apply: 'attack_cost'; lp: number }
   | { apply: 'lure'; to: 'self' | 'linked' }
-  | { apply: 'mark_attackers'; filter: CardFilter; mark: AttackerMark; turns: number };
+  | { apply: 'mark_attackers'; filter: CardFilter; mark: AttackerMark; turns: number }
+  | { apply: 'destroyed_after_targeted' }
+  | { apply: 'cannot_special_summon' };
 
 export type AttackerMark = 'no_attack' | 'destroy';
 
@@ -587,6 +600,8 @@ export type Selection =
   | { from: 'event' }
   /** The cards the last `move` or `special_summon` step of this effect moved or Summoned ("Special Summon ..., its ATK becomes 3300"). */
   | { from: 'moved' }
+  /** The cards paid as this effect's cost ("remove all Wedge Counters ...; those monsters that had Wedge Counters"). */
+  | { from: 'paid' }
   /** The top `count` cards of that player's Deck ("See the top 5 cards of your opponent's Deck"). */
   | { from: 'deck_top'; player: 'you' | 'opponent'; count: number };
 
@@ -862,6 +877,8 @@ export interface DuelState {
   happened: Happening[];
   /** Chain links resolved so far in the duel, the `group` of new happenings. */
   resolvedLinks: number;
+  /** Monsters the link that just resolved targeted that destroy themselves now (`destroyed_after_targeted`). */
+  doomed: string[];
   /** The attack being made, from its declaration until damage is done. */
   /**
    * `replaced`: for each monster that would be destroyed in this battle, the materials detached instead (empty: none).
@@ -959,7 +976,7 @@ export type Destination = (typeof DESTINATIONS)[number];
 export type Op =
   | { op: 'move'; card: string; to: Destination }
   /** `zone`: the empty Main Monster Zone the controller chose (see `askZone` on the server). */
-  | { op: 'special_summon'; card: string; controller: Seat; position: Position; zone: number; banish_when_leaves: boolean }
+  | { op: 'special_summon'; card: string; controller: Seat; position: Position; face_down: boolean; zone: number; banish_when_leaves: boolean }
   | { op: 'destroy'; cards: string[] }
   | { op: 'change_lp'; player: Seat; amount: number; kind: 'damage' | 'cost' | 'gain' }
   | { op: 'modify_stats'; card: string; atk: number; def: number; atk_set: number | null; def_set: number | null; level_delta: number; level_set: number | null; until: Until }
@@ -1008,7 +1025,7 @@ export type Op =
   | { op: 'set_spell_trap'; card: string }
   | { op: 'shield'; player: Seat; what: Shield[] }
   | { op: 'reverse_stat_changes' }
-  /** `player` may Tribute this monster of their opponent's this turn, and must if they Tribute (see the `allow_tribute` step). */
+  /** `player` may Tribute this monster of their opponent's this turn (see the `allow_tribute` step). */
   | { op: 'allow_tribute'; player: Seat; card: string }
   /** `player` Normal Summons (`set`: Sets) this monster from their hand now with these tributes, into `zone`, outside their usual Normal Summon. */
   | { op: 'normal_summon'; player: Seat; card: string; tributes: string[]; zone: number; set: boolean }
@@ -1196,7 +1213,8 @@ export type DuelEvent =
   | { type: 'revealed'; player: Seat; cards: string[] }
   | { type: 'moved'; card: string; owner: Seat; from: Place; to: Destination }
   | { type: 'deckShuffled'; player: Seat; order: string[] }
-  | { type: 'specialSummoned'; player: Seat; card: string; zone: number; position: Position }
+  /** `faceDown`: in face-down Defense Position, so only its controller learns which card it is. */
+  | { type: 'specialSummoned'; player: Seat; card: string; zone: number; position: Position; faceDown: boolean }
   /** The monster just Special Summoned is banished when it leaves the field. */
   | { type: 'banishWhenLeaves'; card: string }
   /** A Fusion, Synchro or Xyz Summon from the Extra Deck. Fusion and Synchro materials go to the GY; Xyz materials are attached to it. */
@@ -1349,6 +1367,7 @@ export type LogEvent =
           | 'rpsPicked'
           | 'monsterSet'
           | 'spellTrapSet'
+          | 'specialSummoned'
           | 'attackDeclared'
           | 'judged'
           | 'moved'
@@ -1373,6 +1392,8 @@ export type LogEvent =
   /** The appeal model's look at an escalated question; only the asker's log has it. */
   | { type: 'escalated'; asked: number; outcome: EscalationRecord['outcome']; explanation: string }
   | { type: 'monsterSet' | 'spellTrapSet'; player: Seat; card: string | null; zone: number }
+  /** A monster Special Summoned face-down has no ID for the opponent. */
+  | (Omit<Extract<DuelEvent, { type: 'specialSummoned' }>, 'card'> & { card: string | null })
   | (Omit<Extract<DuelEvent, { type: 'moved' }>, 'card'> & { card: string | null })
   /** A target the viewer can't see (a Set card) is null. */
   | { type: 'targeted'; cards: (string | null)[] }

@@ -6,7 +6,7 @@ import { statsOf } from './continuous.ts';
 import { describeFilter, describeGrant } from './script.ts';
 import { evolve, locate, replay, summonName } from './state.ts';
 import type { CardView, DuelEvent, DuelState, FieldCard, FieldCardView, Hand, LogEntry, LogEvent, Phase, Place, PlayerView, Seat, SeatStep, Sight, StartView } from './types.ts';
-import { PHASE_NAMES } from './types.ts';
+import { countersText, PHASE_NAMES } from './types.ts';
 
 /** Whether `sight` sees the hidden cards `owner` holds. */
 const knows = (sight: Sight, owner: Seat) => sight === 'all' || sight === owner;
@@ -294,6 +294,8 @@ function visibleEvent(before: DuelState, state: DuelState, event: DuelEvent, sig
     case 'monsterSet':
     case 'spellTrapSet':
       return knows(sight, event.player) ? event : { ...event, card: null };
+    case 'specialSummoned':
+      return event.faceDown && !knows(sight, event.player) ? { ...event, card: null } : event;
     case 'looked':
       return { type: 'looked', player: event.player, cards: knows(sight, event.player) ? event.cards : null, count: event.cards.length };
     case 'attackDeclared': {
@@ -377,7 +379,9 @@ function describe(state: DuelState, event: LogEvent): string | null {
       return `${event.card ? name(event.card) : `${who(event.owner)}'s card`} from the ${from} ${to}`;
     }
     case 'specialSummoned':
-      return `${who(event.player)} Special Summoned ${name(event.card)} in ${event.position} position`;
+      return event.faceDown
+        ? `${who(event.player)} Special Summoned ${event.card ? name(event.card) : 'a monster'} in face-down defense position`
+        : `${who(event.player)} Special Summoned ${event.card ? name(event.card) : 'a monster'} in ${event.position} position`;
     case 'extraSummoned':
       return `${who(event.player)} ${summonName[event.how]} Summoned ${name(event.card)} in ${event.position} position, using ${names(event.materials)}`;
     case 'destroyed':
@@ -409,7 +413,7 @@ function describe(state: DuelState, event: LogEvent): string | null {
     case 'setAgain':
       return null;
     case 'countersChanged':
-      return `${name(event.card)} ${event.delta > 0 ? 'gets' : 'loses'} ${Math.abs(event.delta)} ${event.counter === 'spell' ? 'Spell Counter' : 'Standby Phase counter'}${Math.abs(event.delta) === 1 ? '' : 's'}`;
+      return `${name(event.card)} ${event.delta > 0 ? 'gets' : 'loses'} ${countersText(event.counter, Math.abs(event.delta))}`;
     case 'damageStepStarted':
     case 'replacementOffered':
     case 'rollbackOffered':

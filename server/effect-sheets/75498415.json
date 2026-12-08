@@ -1,0 +1,39 @@
+{
+  "code": 75498415,
+  "textHash": "0cab55e18d59ce34cdee95e6682ce9e4b296b2da067ebde4797689c4364d03d5",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "condition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "If your opponent controls a monster and you control no monsters",
+      "cost": "",
+      "effect": "You can Normal Summon/Set this card without Tributing.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "ignition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "soft",
+      "window": "Once per turn, during your Main Phase 1",
+      "cost": "",
+      "effect": "Until the end of this turn, it gains ATK equal to the total ATK of all \"Blackwing\" monsters currently on the field, except itself. Monsters other than the targeted monster cannot attack during the turn you activate this effect.",
+      "targets": "1 \"Blackwing\" monster you control",
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

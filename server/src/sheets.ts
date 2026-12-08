@@ -24,7 +24,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import Anthropic from '@anthropic-ai/sdk';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { DESTINATIONS, FORBIDDEN, SHIELDS, FUSION_PLACES, LOCK_UNTIL, RESTRICTIONS, UNTIL, type CardData, type Condition, type Continuous, type ModelUsage, type EffectSheet, type Materials, type Script, type Selection, type SheetEffect, type StatValue, type Step, type When } from '@yugioh/engine';
+import { COUNTERS, DESTINATIONS, FORBIDDEN, SHIELDS, FUSION_PLACES, LOCK_UNTIL, RESTRICTIONS, UNTIL, type CardData, type Condition, type Continuous, type ModelUsage, type EffectSheet, type Materials, type Script, type Selection, type SheetEffect, type StatValue, type Step, type When } from '@yugioh/engine';
 import type { Db } from './db/client.ts';
 import { cards, effectSheets, sheetRevisions } from './db/schema.ts';
 import { costOf, usageOf } from './judge/pricing.ts';
@@ -55,6 +55,7 @@ const selection = z.union([
   z.object({ from: z.literal('battling'), filter: cardFilter }),
   z.object({ from: z.literal('event') }),
   z.object({ from: z.literal('moved') }),
+  z.object({ from: z.literal('paid') }),
   z.object({ from: z.literal('deck_top'), player: z.enum(['you', 'opponent']), count: z.number().int().min(1) }),
   z.object({ from: z.literal('random'), filter: cardFilter, min: z.number().int().min(0), count: z.number().int().min(1) }),
   z.object({ from: z.literal('their_choice'), filter: cardFilter, count: z.number().int().min(1) }),
@@ -70,7 +71,7 @@ const phase = z.enum(['draw', 'standby', 'main1', 'battle', 'main2', 'end']);
 const step = z.union([
   z.object({ do: z.literal('destroy'), cards: selection }),
   z.object({ do: z.literal('move'), cards: selection, to: z.enum(DESTINATIONS) }),
-  z.object({ do: z.literal('special_summon'), cards: selection, position: z.enum(['attack', 'defense', 'choice']), banishWhenLeaves: z.boolean() }),
+  z.object({ do: z.literal('special_summon'), cards: selection, position: z.enum(['attack', 'defense', 'choice', 'face_down']), banishWhenLeaves: z.boolean() }),
   z.object({ do: z.literal('arrange_top'), count: z.number().int().min(1), bottom: z.boolean() }),
   z.object({
     do: z.literal('modify_stats'),
@@ -107,8 +108,8 @@ const step = z.union([
   z.object({ do: z.literal('negate_effects'), cards: selection }),
   z.object({ do: z.literal('set_again') }),
   z.object({ do: z.literal('fusion_summon'), from: z.array(z.enum(FUSION_PLACES)).min(1) }),
-  z.object({ do: z.literal('add_counters'), cards: selection, counter: z.enum(['spell', 'standby']), count: z.number().int().min(1), max: z.number().int().min(1).nullable() }),
-  z.object({ do: z.literal('remove_counters'), cards: selection, counter: z.enum(['spell', 'standby']), count: z.number().int().min(1) }),
+  z.object({ do: z.literal('add_counters'), cards: selection, counter: z.enum(COUNTERS), count: z.number().int().min(1), max: z.number().int().min(1).nullable() }),
+  z.object({ do: z.literal('remove_counters'), cards: selection, counter: z.enum(COUNTERS), count: z.union([z.number().int().min(1), z.literal('all')]) }),
   z.object({ do: z.literal('reveal'), cards: selection }),
   z.object({ do: z.literal('set_from_hand'), player: z.enum(['you', 'targets_controller']) }),
   z.object({
@@ -145,7 +146,7 @@ const condition = z.union([
       z.object({ if: z.literal('outnumbered'), by: z.number().int().min(1) }),
       z.object({ if: z.literal('battling'), as: z.enum(['attacker', 'target']), damageStep: z.boolean() }),
       z.object({ if: z.literal('battle_opponent'), filter: cardFilter }),
-      z.object({ if: z.literal('counters'), filter: cardFilter, counter: z.enum(['spell', 'standby']), min: z.number().int().min(1) }),
+      z.object({ if: z.literal('counters'), filter: cardFilter, counter: z.enum(COUNTERS), min: z.number().int().min(1) }),
       z.object({ if: z.literal('last_attack'), on: z.enum(['attack', 'defense']) }),
       z.object({ if: z.literal('not_sent_this_turn') }),
       z.object({ if: z.literal('damage_calculation') }),
@@ -189,7 +190,7 @@ const continuous = z.union([
   z.object({
     apply: z.literal('lock'),
     player: z.enum(['you', 'opponent', 'both']),
-    cannot: z.enum(['activate', 'tribute_summon']),
+    cannot: z.enum(['activate', 'tribute_summon', 'special_summon']),
     filter: cardFilter.nullable(),
     perTurn: z.number().int().min(1).nullable(),
     setFirst: z.boolean(),
@@ -211,6 +212,8 @@ const continuous = z.union([
   z.object({ apply: z.literal('attack_cost'), lp: z.number().int().min(1) }),
   z.object({ apply: z.literal('lure'), to: z.enum(['self', 'linked']) }),
   z.object({ apply: z.literal('mark_attackers'), filter: cardFilter, mark: z.enum(['no_attack', 'destroy']), turns: z.number().int().min(1) }),
+  z.object({ apply: z.literal('destroyed_after_targeted') }),
+  z.object({ apply: z.literal('cannot_special_summon') }),
 ]) satisfies z.ZodType<Continuous>;
 
 const when = z.object({
@@ -225,7 +228,12 @@ const when = z.object({
 
 const materials = z.union([
   z.object({ summon: z.literal('fusion'), materials: z.array(z.union([z.string().min(1), cardFilter])).min(2) }),
-  z.object({ summon: z.literal('synchro'), tuner: z.string().nullable(), nonTuners: z.object({ min: z.number().int().min(1), max: z.number().int().min(1).nullable() }) }),
+  z.object({
+    summon: z.literal('synchro'),
+    tuner: z.string().nullable(),
+    tunerFilter: cardFilter.nullable(),
+    nonTuners: z.object({ min: z.number().int().min(1), max: z.number().int().min(1).nullable(), filter: cardFilter.nullable() }),
+  }),
   z.object({ summon: z.literal('xyz'), level: z.number().int().min(1), count: z.number().int().min(2) }),
 ]) satisfies z.ZodType<Materials>;
 
@@ -413,7 +421,7 @@ List the card's effects in the order they appear in the text. For each:
 - continuous: for a "continuous" effect, a JSON string with what it does as data code applies at all times (see "Continuous effects" below), or null when it doesn't fit that vocabulary exactly (a judge can't apply an always-on effect, so it then does nothing until someone writes it). null for every other kind.
 - script: a JSON string holding the effect as structured data that code runs exactly, with no judge. Write one only when the whole effect, its activation conditions, cost and targets fit the vocabulary below exactly; otherwise null, and a judge applies the text. A script that is almost right is worse than none: code trusts it completely. Only "activation", "ignition", "quick" and "trigger" effects get scripts, and "condition" effects that are Summoning procedures from the hand (see "Summoning procedures" below); others null.
 normalSummon: false when the text says the card "cannot be Normal Summoned/Set" (in any wording), else true.
-materials: a JSON string with an Extra Deck monster's materials as data code checks, else null. A Synchro Monster: {"summon": "synchro", "tuner": null, "nonTuners": {"min": 1, "max": null}} for "1 Tuner + 1 or more non-Tuner monsters"; "tuner" is the Tuner's name when the text names one ("Junk Synchron" + ...), and nonTuners gives how many ("1 or more" is min 1, max null; "2 non-Tuner monsters" is min 2, max 2). An Xyz Monster: {"summon": "xyz", "level": 4, "count": 2} for "2 Level 4 monsters". A Fusion Monster: {"summon": "fusion", "materials": [...]} with one entry per material: the card's exact name as a string for a named one (""Dark Magician" + "Buster Blader"" is ["Dark Magician", "Buster Blader"]; ""Thunder Dragon" + "Thunder Dragon"" names it twice), or a card filter for a described one ("1 Dragon monster": places [], kinds ["monster"], races ["Dragon"]). Normal Monsters (flavour text) have no effects: return an empty list.
+materials: a JSON string with an Extra Deck monster's materials as data code checks, else null. A Synchro Monster: {"summon": "synchro", "tuner": null, "tunerFilter": null, "nonTuners": {"min": 1, "max": null, "filter": null}} for "1 Tuner + 1 or more non-Tuner monsters"; "tuner" is the Tuner's name when the text names one ("Junk Synchron" + ...); "tunerFilter" is a card filter (side "either", places []) when the text describes it ("1 "Blackwing" Tuner": named "Blackwing"; "1 EARTH Tuner": attributes ["EARTH"]), else null; nonTuners gives how many ("1 or more" is min 1, max null; "2 non-Tuner monsters" is min 2, max 2) and their filter when the text describes them ("non-Tuner DARK monsters": attributes ["DARK"]), else null. An Xyz Monster: {"summon": "xyz", "level": 4, "count": 2} for "2 Level 4 monsters". A Fusion Monster: {"summon": "fusion", "materials": [...]} with one entry per material: the card's exact name as a string for a named one (""Dark Magician" + "Buster Blader"" is ["Dark Magician", "Buster Blader"]; ""Thunder Dragon" + "Thunder Dragon"" names it twice), or a card filter for a described one ("1 Dragon monster": places [], kinds ["monster"], races ["Dragon"]). Normal Monsters (flavour text) have no effects: return an empty list.
 
 # Scripts
 
@@ -439,7 +447,7 @@ materials: a JSON string with an Extra Deck monster's materials as data code che
 
 {"apply": "force_position", "to", "position", "while"}: the face-up monsters in "to" are kept in this battle position; code changes any that aren't ("Change all face-up Dragon-Type monsters on the field to Defense Position" on a Continuous card: to face-up Dragons on the field, position "defense"). "They cannot change their battle positions" is a separate restrict.
 
-{"apply": "lock", "player", "cannot", "filter", "perTurn", "setFirst", "while"}: a player-wide lock. player "you", "opponent" or "both". cannot "activate": that player can't activate the cards that fit filter (null for any card; "you" in it is this card's controller): "Effects of monsters in the hand cannot be activated": player "both", filter side "either", places ["hand"], kinds ["monster"]. perTurn n: they can activate at most n such cards each turn instead ("Your opponent can only activate 1 Spell/Trap Card each turn": player "opponent", kinds ["spell", "trap"], places [], perTurn 1). setFirst true: they can activate such cards only once Set on an earlier turn ("both players must Set Spell Cards before activating them, and cannot activate them until their next turn": player "both", kinds ["spell"], places [], setFirst true). cannot "tribute_summon" ("your opponent cannot Tribute Summon"): filter null, perTurn null, setFirst false.
+{"apply": "lock", "player", "cannot", "filter", "perTurn", "setFirst", "while"}: a player-wide lock. player "you", "opponent" or "both". cannot "activate": that player can't activate the cards that fit filter (null for any card; "you" in it is this card's controller): "Effects of monsters in the hand cannot be activated": player "both", filter side "either", places ["hand"], kinds ["monster"]. perTurn n: they can activate at most n such cards each turn instead ("Your opponent can only activate 1 Spell/Trap Card each turn": player "opponent", kinds ["spell", "trap"], places [], perTurn 1). setFirst true: they can activate such cards only once Set on an earlier turn ("both players must Set Spell Cards before activating them, and cannot activate them until their next turn": player "both", kinds ["spell"], places [], setFirst true). cannot "tribute_summon" ("your opponent cannot Tribute Summon"): filter null, perTurn null, setFirst false. cannot "special_summon": that player can't Special Summon the monsters that fit filter, null for any ("Neither player can Special Summon monsters": player "both", filter null), perTurn null, setFirst false.
 
 {"apply": "negate_linked"}: "negate the effects of that face-up monster" for a card linked to a monster (Fiendish Chain).
 {"apply": "negate_battled_flips", "while"}: "the effects of Flip monsters destroyed by battle with this card are negated" (Blade Knight; "If you control no other monsters" is a count condition with max 0).
@@ -464,12 +472,15 @@ materials: a JSON string with an Extra Deck monster's materials as data code che
 
 {"apply": "mark_attackers", "filter", "mark", "turns"}: a monster that fits filter and attacks this card is marked once the battle is fought. mark "no_attack": "A non Zombie-Type monster attacking this card cannot attack on its following turn" (filter: every other race, turns 1). mark "destroy": "A non Machine-Type monster attacking this card will be destroyed at the End Phase of your opponent's 2nd turn after the attack" (turns 2: the attacker's controller's turns).
 
+{"apply": "destroyed_after_targeted"}: "After resolving a card effect that targets this face-up card, destroy this card" (Spirit Reaper): code destroys it once such an effect resolves, if it is still face-up.
+{"apply": "cannot_special_summon"}: "Cannot be Special Summoned": write this as kind "continuous" (not "condition"); code then refuses every Special Summon of the card, from anywhere.
+
 {"apply": "self_destruct", "opponentTurns": n}: "this card remains on the field, but destroy it during the End Phase of your opponent's nth turn" (a Normal Spell/Trap with this stays on the field after it resolves).
 
 Steps (each "cards" is a selection):
 - {"do": "destroy", "cards"}: destroy cards on the field.
 - {"do": "move", "cards", "to"}: to "hand", "graveyard", "banished", "deck_top", "deck_bottom" or "deck_shuffled". Add to hand, send, discard, banish, return to the Deck.
-- {"do": "special_summon", "cards", "position", "banishWhenLeaves"}: "attack", "defense", or "choice" when the text names no position (the player picks). banishWhenLeaves true for "but banish it when it leaves the field" / "If you do, banish it when it leaves the field".
+- {"do": "special_summon", "cards", "position", "banishWhenLeaves"}: "attack", "defense", "face_down" for "in face-down Defense Position", or "choice" when the text names no position (the player picks). banishWhenLeaves true for "but banish it when it leaves the field" / "If you do, banish it when it leaves the field".
 - {"do": "arrange_top", "count", "bottom"}: the activating player looks at the top count cards of their own Deck and puts each back on top, or on the bottom if bottom is true ("look at the top card of your Deck. Return that card to either the top or the bottom of the Deck": count 1, bottom true). Looking at the opponent's Deck can't be scripted.
 - {"do": "modify_stats", "cards", "atk", "def", "per", "levelDelta", "levelSet", "until"}: ATK/DEF deltas (multiplied by per, else null), Level delta, or levelSet to make it that Level (else null). until: "end_of_turn" (also "until the End Phase"), "end_of_battle_phase", "end_of_damage_step" ("during damage calculation only": the attack's Damage Step), "next_standby_phase" ("until your next Standby Phase") or "while_on_field" (no end given).
 - {"do": "set_stats", "cards", "atk", "def", "level", "until"}: ATK, DEF and/or Level "become" a value (null leaves that stat alone). Each value is a number ("its ATK becomes 3300": 3300) or {"of": "self" | "targets" | "cost" | "moved" | "sum" | "each", "stat": "atk" | "def" | "level", "filter", "original": bool, "times": n}: a stat read when the effect resolves from this card, its first target, the first card paid as its cost, or the first card the last move step moved, the printed ("original") or current value, multiplied by times; "moved_total", the total over every card the last move or destroy step took (as it was on the field); or "sum", the total of the stat over the face-up cards that fit filter ("It gains ATK equal to the total ATK of all Level 2 or lower monsters you control"). filter is null except for "sum". "Send 1 Level 3 or lower monster from your Deck to the GY, and if you do, this card's Level becomes the same as that monster's, until the end of this turn": a move of 1 chosen from your Deck to the graveyard, then if_done, then set_stats on self with level {"of": "moved", "stat": "level", "original": true, "times": 1}, until "end_of_turn". "Make its ATK become double its original ATK": {"of": "self", "stat": "atk", "original": true, "times": 2}. "This card's ATK/DEF become equal to that monster's original ATK/DEF": atk {"of": "targets", "stat": "atk", "original": true, "times": 1}, def likewise. "each" reads each affected card's own stat, also in gain_stats ("halve the ATK of all face-up monsters your opponent controls": gain_stats on all of them, atk {"of": "each", "stat": "atk", "original": false, "times": -0.5}).
@@ -484,8 +495,8 @@ Steps (each "cards" is a selection):
 - {"do": "negate_effects", "cards"}: "but it has its effects negated" / "their effects are negated" on the monsters selected (after a special_summon of the targets, {"from": "targets"} still reaches them).
 - {"do": "set_again"}: "Set this card face-down instead of sending it to the GY".
 - {"do": "fusion_summon", "from"}: "Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Material": from ["hand", "field"] (also "deck" or "graveyard" when the text says so). The player picks the Fusion Monster and its materials, which go to the GY.
-- {"do": "add_counters", "cards", "counter", "count", "max"}: "place 1 Spell Counter on it (max. 1)": counter "spell", max 1 (null for no limit). Counter "standby" counts Standby Phases for a stats effect per "counters" (it is never shown as a counter on the card).
-- {"do": "remove_counters", "cards", "counter", "count"}: "remove 1 Spell Counter from this card", usually in cost.
+- {"do": "add_counters", "cards", "counter", "count", "max"}: "place 1 Spell Counter on it (max. 1)": counter "spell", max 1 (null for no limit). Counter "wedge" for Wedge Counters. Counter "standby" counts Standby Phases for a stats effect per "counters" (it is never shown as a counter on the card).
+- {"do": "remove_counters", "cards", "counter", "count"}: "remove 1 Spell Counter from this card", usually in cost. count "all" removes every such counter from each selected card that has any ("remove all Wedge Counters from your opponent's monsters": an all selection of the opponent's monsters); in cost, the cards it took them from are paid.
 - {"do": "link", "cards"}: equip this card to the monster the selection picks ("Equip this card to 1 face-up monster": targets that monster, then link {"from": "targets"}), or tie a Continuous Trap to its target or to the monster it Special Summoned (special_summon {"from": "targets"}, then link {"from": "targets"}). An Equip Spell or a Continuous Trap that works through its monster goes to the GY if it resolves without being linked.
 - {"do": "change_position", "cards", "position"}: change the battle position of the monsters selected to "attack" or "defense", or "switch" for "change its battle position". A face-down monster turns face-up. "face_down" turns a face-up monster to face-down Defense Position ("return it face-down").
 - {"do": "take_control", "cards", "until"}: you take control of the monsters selected (usually {"from": "targets"}): until "end_phase" for "until the End Phase", null for good ("take control of that monster"). It needs a free Monster Zone of yours.
@@ -499,7 +510,7 @@ Steps (each "cards" is a selection):
 - {"do": "no_battle_damage"}: "Make the battle damage you take from this battle 0": you take no battle damage from the attack being made. Pair it with the damage_calculation condition for "at damage calculation".
 - {"do": "shield", "what": [...]}: for the rest of this turn, you take no battle damage ("battle_damage"), your monsters can't be destroyed by battle ("battle_destruction"), and/or your Traps can't be destroyed by card effects ("trap_destruction"), whichever monsters you control then ("You take no battle damage this turn. Your monsters cannot be destroyed by battle this turn": both).
 - {"do": "reverse_stat_changes"}: until the End Phase, every effect that adds to or subtracts from ATK or DEF does the opposite (Reverse Trap).
-- {"do": "allow_tribute", "cards": selection}: this turn you can Tribute the selected monster your opponent controls as if you controlled it, and if you Tribute you must Tribute it (Soul Exchange; its Battle Phase ban is a forbid step).
+- {"do": "allow_tribute", "cards": selection}: this turn you can Tribute the selected monster your opponent controls as if you controlled it (Soul Exchange; its Battle Phase ban is a forbid step).
 - {"do": "look", "cards": selection}: you look at the selected cards, which only you see; they stay where they are ("See the top 5 cards of your opponent's Deck", "Select and see 1 card in your opponent's hand": a choose of their hand, which they see face-down).
 - {"do": "give_control", "cards"}: you give control of the selected monsters you control to your opponent ("Control of this card is shifted to your opponent").
 - {"do": "shuffle_deck"}: you shuffle your Deck.
@@ -519,6 +530,7 @@ Selections:
 - {"from": "random", "filter", "min", "count"}: count cards that fit, picked at random by code, or all of them if fewer fit ("Discard 2 random cards from your opponent's hand (or their entire hand, if less than 2)": filter side "opponent", places ["hand"], count 2; "place 1 random card from their hand on top of their Deck": a move of count 1 to deck_top). The effect needs at least min to fit: 1 usually, 0 for "up to" ("banish up to 1 card each from your opponent's hand, field, and GY (the card in the hand is chosen at random)": a random move of min 0, count 1, then choose moves of min 0, max 1).
 - {"from": "their_choice", "filter", "count"}: count of your opponent's cards that fit, picked by your opponent ("make your opponent Tribute 1 monster": a move to graveyard of filter side "opponent", places ["monsters"], count 1); the activation needs that many.
 - {"from": "deck_top", "player": "you" | "opponent", "count": n}: the top n cards of that player's Deck ("See the top 5 cards of your opponent's Deck": a look step on these).
+- {"from": "paid"}: the cards paid as the cost ("those monsters that had Wedge Counters", after a cost that removed them).
 - {"from": "moved"}: the cards the last move or special_summon step of the effect moved or Summoned ("Special Summon 1 "X" from your Extra Deck, its ATK becomes 3300": set_stats on moved).
 - {"from": "event"}: the card the effect's "when" event happened to, without targeting it ("If a non-WATER monster is Summoned: change that Summoned monster to Defense Position").
 - {"from": "all", "filter", "includeSelf"}: every card that fits ("destroy all face-up monsters your opponent controls"); the activation needs at least one. includeSelf true when this card is one of them ("destroy as many monsters you control as possible" on a monster), else false.

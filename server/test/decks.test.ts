@@ -48,6 +48,8 @@ describe('deck rules', () => {
 });
 
 let h: Harness;
+// The test decks include Xyz-era cards, which the default Edison list forbids, so their duels follow No list.
+const noList = async () => (await new Browser().json<BanlistSummary[]>(`${h.baseUrl}/api/banlists`)).body.find((l) => l.slug === 'none')!.id;
 let premade: DeckSummary[];
 let sample: DeckDetail;
 beforeAll(async () => {
@@ -205,7 +207,7 @@ describe("players' decks", () => {
     const yugi = await player('yugi', 'Yugi');
     const draft = (await post(ethan, '/decks', save({ main: [] }))).body as DeckSummary;
     const deck = (await post(ethan, '/decks', save({ name: 'Synchro Speed' }))).body as DeckSummary;
-    const duel = (await post(ethan, '/duels', {})).body as DuelSummary;
+    const duel = (await post(ethan, '/duels', { banlistId: await noList() })).body as DuelSummary;
     expect((await post(yugi, `/duels/${duel.id}/join`, {})).status).toBe(200);
     expect((await post(yugi, `/duels/${duel.id}/deck`, { deckId: deck.id }, 'PUT')).status).toBe(404);
     expect((await post(ethan, `/duels/${duel.id}/deck`, { deckId: draft.id }, 'PUT')).status).toBe(200);
@@ -225,7 +227,7 @@ describe("players' decks", () => {
     const ethan = await player('admin', 'Ethan');
     const yugi = await player('yugi', 'Yugi');
     const own = (await post(yugi, '/decks', save())).body as DeckSummary;
-    const duel = (await post(ethan, '/duels', { premadeOnly: true })).body as DuelSummary;
+    const duel = (await post(ethan, '/duels', { premadeOnly: true, banlistId: await noList() })).body as DuelSummary;
     expect(duel.premadeOnly).toBe(true);
     await post(yugi, `/duels/${duel.id}/join`, {});
     expect((await post(yugi, `/duels/${duel.id}/deck`, { deckId: own.id }, 'PUT')).status).toBe(422);
@@ -261,7 +263,7 @@ describe('best of three', () => {
       return (await post(ethan, `/duels/${id}/ready`, { ready: true })).body as DuelSummary;
     };
 
-    const game1 = (await post(ethan, '/duels', { bestOf3: true })).body as DuelSummary;
+    const game1 = (await post(ethan, '/duels', { bestOf3: true, banlistId: await noList() })).body as DuelSummary;
     expect(game1.match).toEqual({ game: 1, wins: [0, 0], winner: null });
     await post(yugi, `/duels/${game1.id}/join`, {});
     await post(ethan, `/duels/${game1.id}/deck`, { deckId: own.id }, 'PUT');
@@ -311,16 +313,16 @@ describe('banlists', () => {
   it('has the default lists from the card import, for anyone', async () => {
     const lists = (await new Browser().json<BanlistSummary[]>(`${h.baseUrl}/api/banlists`)).body;
     expect(lists.map((l) => [l.name, l.isDefault])).toEqual([
+      ['Edison', true],
       ['TCG', true],
       ['OCG', true],
       ['Goat', true],
-      ['Edison', true],
       ['No list', true],
     ]);
-    const goat = (await new Browser().json<BanlistDetail>(`${h.baseUrl}/api/banlists/${lists[2]!.id}`)).body;
+    const goat = (await new Browser().json<BanlistDetail>(`${h.baseUrl}/api/banlists/${lists[3]!.id}`)).body;
     expect(Object.values(goat.limits).length).toBeGreaterThan(0);
     // Edison is the March 2010 TCG list: Pot of Greed Forbidden, Mystical Space Typhoon Limited, Ultimate Offering Semi-Limited.
-    const edison = (await new Browser().json<BanlistDetail>(`${h.baseUrl}/api/banlists/${lists[3]!.id}`)).body;
+    const edison = (await new Browser().json<BanlistDetail>(`${h.baseUrl}/api/banlists/${lists[0]!.id}`)).body;
     expect([edison.limits[55144522], edison.limits[5318639], edison.limits[80604092]]).toEqual([0, 1, 2]);
     expect(lists[4]!.listed).toBe(0);
   });

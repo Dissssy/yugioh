@@ -1,0 +1,24 @@
+{
+  "code": 34717238,
+  "textHash": "3ba3c05dc6c6c7c68c86c98c302228ed1667591522d9ebe27be1c3013ee0d0d8",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 3,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "When an Effect Monster's effect is activated in response to a monster being Normal Summoned (even itself)",
+      "cost": "",
+      "effect": "Negate the activation and effect of that Effect Monster, and destroy it.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

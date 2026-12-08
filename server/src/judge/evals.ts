@@ -1605,7 +1605,7 @@ export const CASES: EvalCase[] = [
       ),
   },
   {
-    name: 'sangan searches a monster with 1500 or less atk and locks its name for the turn',
+    name: 'sangan searches a monster with 1500 or less atk, which can be used the same turn under edison',
     board: [{ monsters: ['Cannon Soldier', 'Sangan'], deck: ['Celtic Guardian', 'Summoned Skull'] }, {}],
     before: (id) => [[0, { type: 'activate', card: id('Cannon Soldier'), effect: 0, zone: null }]],
     picks: [['Sangan'], ['Celtic Guardian']],
@@ -1614,7 +1614,7 @@ export const CASES: EvalCase[] = [
       all(
         expectAt(b, 'Sangan', '0:gy'),
         expectAt(b, 'Celtic Guardian', '0:hand'),
-        b.state.lingering.some((l) => l.filter?.named === 'Celtic Guardian' && l.untilTurn === b.state.turn) ? null : 'Celtic Guardian is not locked',
+        b.state.lingering.some((l) => l.filter?.named === 'Celtic Guardian') ? 'Celtic Guardian is locked' : null,
       ),
   },
   {
@@ -1837,6 +1837,161 @@ export const CASES: EvalCase[] = [
     legal: true,
     check: (b) => all(expectAt(b, 'Gate Guardian', '0:monsters'), expectAt(b, 'Sanga of the Thunder', '0:gy'), expectAt(b, 'Kazejin', '0:gy'), expectAt(b, 'Suijin', '0:gy')),
   },
+  // Edison: Blackwing and Vayu Turbo decks.
+  {
+    name: 'mega hamster special summons a level 3 or lower beast from the deck face-down',
+    board: [{ setMonsters: ['Super-Nimble Mega Hamster'], deck: ['Silver Fang', 'Axe Raider'] }, {}],
+    before: (id) => [[0, { type: 'flipSummon', card: id('Super-Nimble Mega Hamster') }]],
+    activate: 'Super-Nimble Mega Hamster',
+    picks: [['Silver Fang']],
+    legal: true,
+    check: (b) => all(expectAt(b, 'Silver Fang', '0:monsters'), b.monster('Silver Fang')?.faceUp === false ? null : 'Silver Fang is face-up'),
+  },
+  {
+    name: 'cyber dragon special summons itself when only the opponent controls a monster',
+    board: [{ hand: ['Cyber Dragon'] }, { monsters: ['Axe Raider'] }],
+    activate: 'Cyber Dragon',
+    legal: true,
+    check: (b) => expectAt(b, 'Cyber Dragon', '0:monsters'),
+  },
+  {
+    name: "vanity's fiend stops cyber dragon's special summon",
+    board: [{ hand: ['Cyber Dragon'] }, { monsters: ["Vanity's Fiend"] }],
+    activate: 'Cyber Dragon',
+    legal: false,
+  },
+  {
+    name: 'd.d. crow banishes a card from the opponent gy',
+    board: [{ hand: ['D.D. Crow'] }, { gy: ['Axe Raider'] }],
+    activate: 'D.D. Crow',
+    legal: true,
+    check: (b) => all(expectAt(b, 'Axe Raider', '1:banished'), expectAt(b, 'D.D. Crow', '0:gy')),
+  },
+  {
+    name: 'card trooper sends 3 cards from the deck and gains 1500 atk',
+    board: [{ monsters: ['Card Trooper'], deck: ['Axe Raider', 'Celtic Guardian', 'Sonic Chick', 'Speed Warrior'] }, {}],
+    activate: 'Card Trooper',
+    picks: [['3']],
+    legal: true,
+    check: (b) => all(b.monster('Card Trooper')?.atk === 1900 ? null : `ATK ${b.monster('Card Trooper')?.atk}`, b.state.players[0].graveyard.length === 3 ? null : `${b.state.players[0].graveyard.length} cards in the GY`),
+  },
+  {
+    name: 'legacy of yata-garasu draws 1 card when the opponent controls no spirit monster',
+    board: [{ set: ['Legacy of Yata-Garasu'], deck: ['Axe Raider', 'Celtic Guardian'] }, { monsters: ['Sonic Chick'] }],
+    activate: 'Legacy of Yata-Garasu',
+    picks: [['Draw 1']],
+    legal: true,
+    check: (b) => (b.state.players[0].hand.length === 1 ? null : `${b.state.players[0].hand.length} cards in hand`),
+  },
+  {
+    name: 'mind crush makes the opponent discard every copy of the declared card in their hand',
+    board: [{ set: ['Mind Crush'], hand: ['Celtic Guardian'] }, { hand: ['Axe Raider', 'Axe Raider', 'Sonic Chick'] }],
+    activate: 'Mind Crush',
+    picks: [['Axe Raider'], ['Axe Raider']],
+    legal: true,
+    check: (b) => all(b.where('Axe Raider', 1).every((w) => w === '1:gy') ? null : `Axe Raider at ${b.where('Axe Raider', 1).join(', ')}`, expectAt(b, 'Sonic Chick', '1:hand'), expectAt(b, 'Celtic Guardian', '0:hand')),
+  },
+  {
+    name: 'trap dustshoot returns a monster from the opponent hand to the deck',
+    board: [{ set: ['Trap Dustshoot'] }, { hand: ['Axe Raider', 'Twister', 'Trap Hole', 'Fissure'] }],
+    activate: 'Trap Dustshoot',
+    picks: [['Axe Raider']],
+    legal: true,
+    check: (b) => expectAt(b, 'Axe Raider', '1:deck'),
+  },
+  {
+    name: 'trap dustshoot needs 4 or more cards in the opponent hand',
+    board: [{ set: ['Trap Dustshoot'] }, { hand: ['Axe Raider', 'Twister', 'Trap Hole'] }],
+    activate: 'Trap Dustshoot',
+    legal: false,
+  },
+  {
+    name: 'nobleman of crossout banishes a face-down monster',
+    board: [{ hand: ['Nobleman of Crossout'] }, { setMonsters: ['Axe Raider'] }],
+    activate: 'Nobleman of Crossout',
+    legal: true,
+    check: (b) => expectAt(b, 'Axe Raider', '1:banished'),
+  },
+  {
+    name: 'nobleman of crossout banishes the copies of a flip monster from both decks',
+    board: [{ hand: ['Nobleman of Crossout'], deck: ['Ryko, Lightsworn Hunter', 'Axe Raider'] }, { setMonsters: ['Ryko, Lightsworn Hunter'], deck: ['Ryko, Lightsworn Hunter', 'Sonic Chick'] }],
+    activate: 'Nobleman of Crossout',
+    legal: true,
+    check: (b) => (b.where('Ryko, Lightsworn Hunter').every((w) => w.endsWith(':banished')) ? null : `Ryko at ${b.where('Ryko, Lightsworn Hunter').join(', ')}`),
+  },
+  {
+    name: 'deck devastation virus destroys the opponent monsters with 1500 or less atk',
+    board: [{ set: ['Deck Devastation Virus'], monsters: ['Dark Armed Dragon'] }, { monsters: ['Celtic Guardian', 'Cyber Dragon'], hand: ['Sonic Chick', 'Axe Raider'] }],
+    activate: 'Deck Devastation Virus',
+    legal: true,
+    check: (b) => all(expectAt(b, 'Dark Armed Dragon', '0:gy'), expectAt(b, 'Celtic Guardian', '1:gy'), expectAt(b, 'Cyber Dragon', '1:monsters'), expectAt(b, 'Sonic Chick', '1:gy'), expectAt(b, 'Axe Raider', '1:hand')),
+  },
+  {
+    name: 'brain control takes control of an opponent monster for 800 lp',
+    board: [{ hand: ['Brain Control'] }, { monsters: ['Axe Raider'] }],
+    activate: 'Brain Control',
+    legal: true,
+    check: (b) => all(expectAt(b, 'Axe Raider', '0:monsters'), b.lp(0) === 7200 ? null : `LP ${b.lp(0)}`),
+  },
+  {
+    name: 'brain control takes any face-up monster under edison, even a synchro monster',
+    board: [{ hand: ['Brain Control'] }, { monsters: ['Blackwing - Silverwind the Ascendant'] }],
+    activate: 'Brain Control',
+    legal: true,
+    check: (b) => expectAt(b, 'Blackwing - Silverwind the Ascendant', '0:monsters'),
+  },
+  {
+    name: 'sirocco gives its target the atk of the other blackwing monsters',
+    board: [{ monsters: ['Blackwing - Sirocco the Dawn', 'Blackwing - Bora the Spear', 'Blackwing - Gale the Whirlwind'] }, {}],
+    activate: 'Blackwing - Sirocco the Dawn',
+    effect: 1,
+    picks: [['Blackwing - Bora the Spear']],
+    legal: true,
+    check: (b) => (b.monster('Blackwing - Bora the Spear')?.atk === 5000 ? null : `ATK ${b.monster('Blackwing - Bora the Spear')?.atk}`),
+  },
+  {
+    name: 'vayu banishes itself and a blackwing to summon a blackwing synchro of their total level',
+    board: [{ gy: ['Blackwing - Vayu the Emblem of Honor', 'Blackwing - Sirocco the Dawn'], extra: ['Blackwing Armed Wing', 'Blackwing Armor Master'] }, {}],
+    activate: 'Blackwing - Vayu the Emblem of Honor',
+    effect: 1,
+    legal: true,
+    check: (b) => all(expectAt(b, 'Blackwing Armed Wing', '0:monsters'), expectAt(b, 'Blackwing - Vayu the Emblem of Honor', '0:banished'), expectAt(b, 'Blackwing Armor Master', '0:extra')),
+  },
+  {
+    name: 'black whirlwind adds a blackwing with less atk than the summoned one',
+    board: [{ faceUp: ['Black Whirlwind'], hand: ['Blackwing - Bora the Spear'], deck: ['Blackwing - Gale the Whirlwind', 'Blackwing - Shura the Blue Flame'] }, {}],
+    before: (id) => [[0, { type: 'normalSummon', card: id('Blackwing - Bora the Spear'), tributes: [], zone: 0 }]],
+    activate: 'Black Whirlwind',
+    effect: 1,
+    picks: [['Blackwing - Gale the Whirlwind']],
+    legal: true,
+    check: (b) => all(expectAt(b, 'Blackwing - Gale the Whirlwind', '0:hand'), expectAt(b, 'Blackwing - Shura the Blue Flame', '0:deck')),
+  },
+  {
+    name: 'goyo guardian special summons the monster it destroyed by battle',
+    board: [{ monsters: ['Goyo Guardian'] }, { monsters: ['Axe Raider'] }],
+    before: (id) => [
+      [0, { type: 'enterBattle' }],
+      [0, { type: 'attack', attacker: id('Goyo Guardian'), target: 0 }],
+    ],
+    activate: 'Goyo Guardian',
+    legal: true,
+    check: (b) => all(expectAt(b, 'Axe Raider', '0:monsters'), b.monster('Axe Raider')?.position === 'defense' ? null : 'Axe Raider is not in Defense Position'),
+  },
+  {
+    name: 'silverwind destroys monsters with less def than its atk when synchro summoned',
+    board: [
+      { monsters: ['Blackwing - Gale the Whirlwind', 'Blackwing - Bora the Spear', 'D.D. Crow'], extra: ['Blackwing - Silverwind the Ascendant'] },
+      { monsters: ['Celtic Guardian', 'Axe Raider'] },
+    ],
+    before: (id) => [
+      [0, { type: 'extraSummon', card: id('Blackwing - Silverwind the Ascendant'), materials: [id('Blackwing - Gale the Whirlwind'), id('Blackwing - Bora the Spear'), id('D.D. Crow')], zone: 0, position: 'attack' }],
+    ],
+    activate: 'Blackwing - Silverwind the Ascendant',
+    picks: [['Celtic Guardian', 'Axe Raider']],
+    legal: true,
+    check: (b) => all(expectAt(b, 'Celtic Guardian', '1:gy'), expectAt(b, 'Axe Raider', '1:gy')),
+  },
 ];
 
 /** Builds a case's board: every listed card is put in place from its owner's Deck. */
@@ -1899,7 +2054,7 @@ export function buildBoard(c: EvalCase, data: Record<number, CardData>, sheets: 
     const to = how === 'gy' ? 'graveyard' : how === 'banished' ? 'banished' : 'hand';
     events.push({ type: 'moved', card: id, owner: seat, from: 'deck', to });
     if (how === 'monsters' || how === 'defense') {
-      events.push({ type: 'specialSummoned', player: seat, card: id, zone: zones[seat]![0]++, position: how === 'monsters' ? 'attack' : 'defense' });
+      events.push({ type: 'specialSummoned', player: seat, card: id, zone: zones[seat]![0]++, position: how === 'monsters' ? 'attack' : 'defense', faceDown: false });
     } else if (how === 'setMonsters') {
       events.push({ type: 'monsterSet', player: seat, card: id, zone: zones[seat]![0]++ });
     } else if (how === 'set') {
@@ -2004,6 +2159,12 @@ async function playBefore(c: EvalCase, board: DuelState, deps: Parameters<typeof
     state = await settle(state, deps);
   }
   return state;
+}
+
+/** The board once a case's `before` has played out, for a case whose effect needs the judge: what comes before must need none. */
+export function boardBefore(c: EvalCase, board: DuelState): Promise<DuelState> {
+  const ask = async (q: Question) => (q.zones.length ? [zonePick(q.zones[0]!)] : [...q.cards.map((o) => o.id), ...q.choices].slice(0, Math.max(q.min, 1)));
+  return playBefore(c, board, { model: null, ask, random: Math.random });
 }
 
 /** Goes on with the duel as the server would, until a player must act. */

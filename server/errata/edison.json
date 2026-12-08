@@ -1,0 +1,146 @@
+{
+  "source": "edisonformat.net/rules/errata (read 2026-12-08): cards whose April 2010 text works differently from today's. The site plays Edison only, so these texts replace YGOPRODeck's.",
+  "cards": [
+    {
+      "name": "Elemental HERO Prisma",
+      "text": "① Once per turn: You can activate this effect; You can reveal 1 Fusion Monster from your Extra Deck, and send 1 Monster from your Deck to the GY, whose name is specifically listed on that Fusion Monster, and until the End Phase, the name of this card becomes the sent monster‛s.",
+      "rulings": [
+        "This effect has no cost.",
+        "If Prisma is not on the field, none of the effect resolves."
+      ]
+    },
+    {
+      "name": "Light and Darkness Dragon",
+      "text": "① Cannot be Special Summoned.\n② While face-up on the field, this card is also DARK.\n③ Once per Chain, if a Spell/Trap Card, or Monster Effect is activated (Quick): This card loses exactly 500 ATK/DEF and that activation is negated.\n④ If this card is destroyed and sent to the GY: Target 1 monster in your GY (if possible); destroy all cards you control, also, after that, Special Summon that monster (if any).",
+      "rulings": [
+        "Summoning a monster happens after all cards are destroyed (it is sequential, not simultaneous)."
+      ]
+    },
+    {
+      "name": "Machina Gearframe",
+      "text": "① When Normal Summoned: You can add 1 \"Machina\" monster from your Deck to your hand, except \"Machina Gearframe\".\n② Once per turn, you can activate 1 of these effects;\n● Target 1 Machine you control; equip this monster to that target.\n● Unequip and Special Summon this card.\n③ If a monster equipped by this card‛s effect would be destroyed, destroy this card instead. © A monster can never be equipped with more than 1 Union Monster.",
+      "rulings": [
+        "In Edison, all union monsters have this text: “A monster can only be equipped with 1 Union Monster at a time.”"
+      ]
+    },
+    {
+      "name": "Quickdraw Synchron",
+      "text": "① During your Main Phase: You can send 1 other monster from your hand to the GY, and Special Summon this card from your hand.\nⒸ For a Synchro Summon, you can substitute this card for any 1 \"Synchron\" Tuner.\nⒸ Cannot be used as a Synchro Material, except for a monster that lists a \"Synchron\" Tuner as material.",
+      "rulings": [
+        "The effect to Special Summon this card from your hand is an Ignition effect."
+      ]
+    },
+    {
+      "name": "Red-Eyes Darkness Metal Dragon",
+      "text": "Ⓢ You can Special Summon this card (from hand) by banishing 1 face-up Dragon you control. ① Once per turn: You can Special Summon 1 Dragon from your hand/GY (except \"Red-Eyes Darkness Metal Dragon\").",
+      "rulings": [
+        "You can Special Summon any number of copies of this card per turn.",
+        "You can use the effects of multiple copies of this card per turn."
+      ]
+    },
+    {
+      "name": "Rescue Cat",
+      "text": "① You can send this card you control to the GY;  Special Summon 2 Level 3 or lower Beasts from your Deck (destroy them during the End Phase).",
+      "rulings": [
+        "The effects of the Summoned monsters are not negated.",
+        "You can use the effects of multiple copies of this card per turn."
+      ]
+    },
+    {
+      "name": "Ryko, Lightsworn Hunter",
+      "text": "① FLIP: You can target 1 card on the field; destroy that target (if any), then (regardless), send the top 3 cards of your Deck to the GY.",
+      "rulings": [
+        "Sending cards to the GY happens after that target is destroyed (it is sequential, not simultaneous)."
+      ]
+    },
+    {
+      "name": "Mind Master",
+      "text": "① You can pay 800 LP, and Tribute 1 Psychic (except \"Mind Master\"); Special Summon 1 Level 4 or lower Psychic from your Deck in Attack Position.",
+      "rulings": [
+        "This card cannot tribute itself, nor another Mind Master. It does not have any 'Hard once per turn' restriction."
+      ]
+    },
+    {
+      "name": "Sangan",
+      "text": "① If this card is sent from the field to the GY: Add 1 monster with 1500 or less ATK from your Deck to your hand.",
+      "rulings": [
+        "You can use the effect of the card you search the same turn you searched it."
+      ]
+    },
+    {
+      "name": "Treeborn Frog",
+      "text": "① During your Standby Phase, if this card is in your GY, and you don’t control \"Treeborn Frog\": You can Special Summon this card (Activate & Resolve this effect only if you control no Spells/Trap Cards).",
+      "rulings": [
+        "This effect is not once per turn."
+      ]
+    },
+    {
+      "name": "Brionac, Dragon of the Ice Barrier",
+      "text": "1 Tuner + 1 or more non-Tuners\n① You can discard any number of cards to the GY, then target that many cards on the field; return them to the hand.",
+      "rulings": [
+        "You can target cards on either field.",
+        "You can use the effect any number of times per turn."
+      ]
+    },
+    {
+      "name": "Goyo Guardian",
+      "text": "1 Tuner + 1 or more non-Tuners\n① If this card destroys a monster by battle and sends it to the GY: You can Special Summon that monster to your field in Defense Position.",
+      "rulings": [
+        "You can use any Tuner to Sumchro Summon this card. You no not have to use an EARTH Tuner."
+      ]
+    },
+    {
+      "name": "Black Garden",
+      "text": "① If a monster is Normal/Special Summoned (except by “Black Garden”): Halve its ATK, also, if it is still on the field, its controller Special Summons 1 “Rose Token” (Plant/DARK/Level 2/ATK 800/DEF 800) to their opponent’s field, in Attack Position.\n② You can target 1 monster in your GY with ATK equal to the total ATK of all face-up Plants; destroy this card and as many Plants on the field as possible, then, if you destroyed all of them, Special Summon that target.",
+      "rulings": [
+        "Tokens will be Summoned even if the monster is Summoned face-down, as long as it is still on the field."
+      ]
+    },
+    {
+      "name": "Brain Control",
+      "text": "① Pay 800 LP, then target 1 face-up monster your opponent controls; take control of that target (until the End Phase).",
+      "rulings": [
+        "You can target any monster, even ones that cannot be Normal Summoned/Set."
+      ]
+    },
+    {
+      "name": "Future Fusion",
+      "text": "① If this card is activated: Reveal 1 Fusion Monster from your Extra Deck, and send its Materials from your Deck to GY, also, during your 2nd Standby Phase after activation, Fusion Summon 1 Monster from your Extra Deck with the same name as that revealed monster, and target it with this card.\n② If this leaves the field, destroy that monster.\n③ If that monster is destroyed, destroy this card.",
+      "rulings": [
+        "Monsters are sent to the GY when this card resolves (not during the 1st Standby Phase).",
+        "If you cannot Special Summon, you cannot activate this card."
+      ]
+    },
+    {
+      "name": "Mausoleum of the Emperor",
+      "text": "① During the Main Phase: The turn player can pay choose 1 or 2, then pay that many LP x1000; during th resolution of this effect, they Normal Summon 1 monster from their hand, which requires that many tributes, without Tributing. This is their 1 Normal Summon/Set for the turn.",
+      "rulings": [
+        "Summoning happens during the resolution, not \"immediately after this effect resolves\".",
+        "Solemn Judgment cannot negate this Summon."
+      ]
+    },
+    {
+      "name": "Necrovalley",
+      "text": "① \"Gravekeeper’s\" monsters gain 500 ATK/DEF.\n② Neither player can banish cards from GY(s).\n③ Negate any card effect that targets a card(s) in the GY.",
+      "rulings": [
+        "Only effects which target cards in the GY are negated.",
+        "For example, \"Call of the Haunted\" would be negated, but \"Red-Eyes Darkness Metal Dragon’s effect would not be negated.\""
+      ]
+    },
+    {
+      "name": "Soul Exchange",
+      "text": "① Target 1 monster your opponent controls; this turn, if you Tribute a monster, you can Tribute that monster, as if you controlled it. (You cannot conduct your Battle Phase the turn you activate this card).",
+      "rulings": [
+        "You are not forced to Tribute the targeted monster."
+      ]
+    },
+    {
+      "name": "Ultimate Offering",
+      "text": "① During your Main Phase or your opponent’s Battle Phase: You can pay 500 LP; during this effect‛s resolution, Normal Summon/Set 1 monster.",
+      "rulings": [
+        "Summoning happens during the resolution, not \"immediately after this effect resolves\".",
+        "Solemn Judgment cannot negate this Summon."
+      ]
+    }
+  ]
+}

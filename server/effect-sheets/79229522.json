@@ -1,0 +1,50 @@
+{
+  "code": 79229522,
+  "textHash": "761e8562f72416b75348e5ec4db8f67cfe7bae4ae65de069d7c7bfed6c5271cf",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "condition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is in your Extra Deck, during your Main Phase",
+      "cost": "",
+      "effect": "Cannot be used as Fusion Material. Must first be Special Summoned (from your Extra Deck) by sending the above cards from either field to the GY. (You do not use \"Polymerization\".) The original ATK of this card becomes 1000 x the number of Fusion Materials used for its Special Summon.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "fusion",
+    "materials": [
+      "Cyber Dragon",
+      {
+        "side": "either",
+        "places": [],
+        "kinds": [
+          "monster"
+        ],
+        "types": [],
+        "races": [
+          "Machine"
+        ],
+        "attributes": [],
+        "named": null,
+        "except": null,
+        "extraDeck": null,
+        "faceUp": null,
+        "position": null,
+        "level": null,
+        "atk": null,
+        "def": null,
+        "original": false
+      }
+    ]
+  },
+  "normalSummon": false
+}

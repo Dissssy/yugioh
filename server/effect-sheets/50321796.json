@@ -1,18 +1,18 @@
 {
   "code": 50321796,
-  "textHash": "86326bf59791729857a6710e6ced34fb4d9058986eedb2f220f0520301075fbf",
-  "model": "claude-opus-5-5",
+  "textHash": "8833408b7579c3a69348aa6fb5ec17578d28608b0c2de3f45e4ad2f90ced1c39",
+  "model": "claude-code",
   "effects": [
     {
       "kind": "ignition",
       "speed": 1,
       "mandatory": false,
       "from": "field",
-      "opt": "hard",
-      "window": "Main Phase, while this card is face-up on the field",
-      "cost": "discard any number of cards to the GY",
-      "effect": "Return the targeted cards your opponent controls to the hand.",
-      "targets": "the same number of cards your opponent controls as cards discarded",
+      "opt": "none",
+      "window": "Main Phase, while this card is face-up on the field (any number of times per turn)",
+      "cost": "Discard any number of cards to the GY",
+      "effect": "Return the targeted cards to the hand.",
+      "targets": "that many cards on either field",
       "when": null,
       "script": {
         "conditions": [],
@@ -51,7 +51,7 @@
         ],
         "targets": {
           "filter": {
-            "side": "opponent",
+            "side": "either",
             "places": [
               "field"
             ],
@@ -71,7 +71,7 @@
           },
           "min": 1,
           "max": "cost",
-          "others": true,
+          "others": false,
           "event": false
         },
         "options": [
@@ -98,9 +98,11 @@
   "materials": {
     "summon": "synchro",
     "tuner": null,
+    "tunerFilter": null,
     "nonTuners": {
       "min": 1,
-      "max": null
+      "max": null,
+      "filter": null
     }
   },
   "normalSummon": true

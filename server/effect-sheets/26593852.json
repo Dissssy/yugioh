@@ -1,0 +1,174 @@
+{
+  "code": 26593852,
+  "textHash": "dd01082fd8b3de70f3c1c483a41a60259982db0f0d15fc93133676ca0cc9e5fc",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": true,
+      "from": "field",
+      "opt": "none",
+      "window": "At the start of the Damage Step, if this card attacks a face-up non-DARK monster",
+      "cost": "",
+      "effect": "Destroy that monster.",
+      "targets": null,
+      "when": {
+        "event": "damage_step_start",
+        "self": true,
+        "filter": null,
+        "how": [],
+        "canMiss": false,
+        "by": null,
+        "targeting": null
+      },
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "destroy",
+                "cards": {
+                  "from": "battling",
+                  "filter": {
+                    "side": "either",
+                    "places": [],
+                    "kinds": [],
+                    "types": [],
+                    "races": [],
+                    "attributes": [
+                      "LIGHT",
+                      "EARTH",
+                      "WATER",
+                      "FIRE",
+                      "WIND",
+                      "DIVINE"
+                    ],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": true,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": true,
+      "from": "field",
+      "opt": "none",
+      "window": "At the start of the Damage Step, if this card is attacked by a face-up non-DARK monster",
+      "cost": "",
+      "effect": "Destroy that monster.",
+      "targets": null,
+      "when": {
+        "event": "damage_step_start",
+        "self": false,
+        "filter": {
+          "side": "opponent",
+          "places": [
+            "monsters"
+          ],
+          "kinds": [],
+          "types": [],
+          "races": [],
+          "attributes": [],
+          "named": null,
+          "except": null,
+          "extraDeck": null,
+          "faceUp": null,
+          "position": null,
+          "level": null,
+          "atk": null,
+          "def": null,
+          "original": false
+        },
+        "how": [],
+        "canMiss": false,
+        "by": null,
+        "targeting": null
+      },
+      "script": {
+        "conditions": [
+          {
+            "if": "battling",
+            "as": "target",
+            "damageStep": false
+          }
+        ],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "destroy",
+                "cards": {
+                  "from": "battling",
+                  "filter": {
+                    "side": "either",
+                    "places": [],
+                    "kinds": [],
+                    "types": [],
+                    "races": [],
+                    "attributes": [
+                      "LIGHT",
+                      "EARTH",
+                      "WATER",
+                      "FIRE",
+                      "WIND",
+                      "DIVINE"
+                    ],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": true,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": null,
+    "tunerFilter": null,
+    "nonTuners": {
+      "min": 1,
+      "max": null,
+      "filter": null
+    }
+  },
+  "normalSummon": true
+}

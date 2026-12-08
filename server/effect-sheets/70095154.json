@@ -1,0 +1,96 @@
+{
+  "code": 70095154,
+  "textHash": "c3a75abcb0c9e6edc2e3544d46e69ad902a8dda7da0175b9877c222dc5403b8d",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "condition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is in your hand, during your Main Phase, if only your opponent controls a monster",
+      "cost": "",
+      "effect": "If only your opponent controls a monster, you can Special Summon this card (from your hand).",
+      "targets": null,
+      "when": null,
+      "script": {
+        "conditions": [
+          {
+            "if": "count",
+            "filter": {
+              "side": "opponent",
+              "places": [
+                "monsters"
+              ],
+              "kinds": [],
+              "types": [],
+              "races": [],
+              "attributes": [],
+              "named": null,
+              "except": null,
+              "extraDeck": null,
+              "faceUp": null,
+              "position": null,
+              "level": null,
+              "atk": null,
+              "def": null,
+              "original": false
+            },
+            "min": 1,
+            "max": null,
+            "distinct": false
+          },
+          {
+            "if": "count",
+            "filter": {
+              "side": "you",
+              "places": [
+                "monsters"
+              ],
+              "kinds": [],
+              "types": [],
+              "races": [],
+              "attributes": [],
+              "named": null,
+              "except": null,
+              "extraDeck": null,
+              "faceUp": null,
+              "position": null,
+              "level": null,
+              "atk": null,
+              "def": null,
+              "original": false
+            },
+            "min": 0,
+            "max": 0,
+            "distinct": false
+          }
+        ],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "special_summon",
+                "cards": {
+                  "from": "self"
+                },
+                "position": "choice",
+                "banishWhenLeaves": false
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

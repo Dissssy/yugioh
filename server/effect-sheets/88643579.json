@@ -1,0 +1,107 @@
+{
+  "code": 88643579,
+  "textHash": "afe2ce856a9d49e8970f950db4ed6d8eb259782d99684260c91f26488b0850d2",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "ignition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "soft",
+      "window": "Once per turn, during your Main Phase",
+      "cost": "",
+      "effect": "This card loses 500 ATK and DEF, and you send that target to the Graveyard.",
+      "targets": "1 monster your opponent controls",
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": {
+          "filter": {
+            "side": "opponent",
+            "places": [
+              "monsters"
+            ],
+            "kinds": [],
+            "types": [],
+            "races": [],
+            "attributes": [],
+            "named": null,
+            "except": null,
+            "extraDeck": null,
+            "faceUp": null,
+            "position": null,
+            "level": null,
+            "atk": null,
+            "def": null,
+            "original": false
+          },
+          "min": 1,
+          "max": 1,
+          "others": true,
+          "event": false
+        },
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "modify_stats",
+                "cards": {
+                  "from": "self"
+                },
+                "atk": -500,
+                "def": -500,
+                "per": null,
+                "levelDelta": 0,
+                "levelSet": null,
+                "until": "while_on_field"
+              },
+              {
+                "do": "move",
+                "cards": {
+                  "from": "targets"
+                },
+                "to": "graveyard"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": null,
+    "tunerFilter": null,
+    "nonTuners": {
+      "min": 1,
+      "max": null,
+      "filter": {
+        "side": "either",
+        "places": [],
+        "kinds": [],
+        "types": [],
+        "races": [],
+        "attributes": [
+          "DARK"
+        ],
+        "named": null,
+        "except": null,
+        "extraDeck": null,
+        "faceUp": null,
+        "position": null,
+        "level": null,
+        "atk": null,
+        "def": null,
+        "original": false
+      }
+    }
+  },
+  "normalSummon": true
+}

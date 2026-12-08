@@ -1,0 +1,41 @@
+{
+  "code": 7391448,
+  "textHash": "08b448fc225e0bd19448e20c94fc2bec4c91dd5f39be25fa7ec923cf867fa3d1",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "When this card destroys an opponent's monster by battle and sends it to the Graveyard",
+      "cost": "",
+      "effect": "You can Special Summon that monster to your field in Defense Position.",
+      "targets": null,
+      "when": {
+        "event": "battle_destroying",
+        "self": true,
+        "filter": null,
+        "how": [],
+        "canMiss": true,
+        "by": null,
+        "targeting": null
+      },
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": null,
+    "tunerFilter": null,
+    "nonTuners": {
+      "min": 1,
+      "max": null,
+      "filter": null
+    }
+  },
+  "normalSummon": true
+}

@@ -271,6 +271,10 @@ export function taxedBy(state: DuelState, link: ChainLink): string | null {
   return inForce(state).find((f) => f.effect.apply === 'discard_or_negate' && f.seat !== link.player)?.source ?? null;
 }
 
+/** Whether a lock stops the player Special Summoning this monster, or a Token (`id` null) (Vanity's Fiend). */
+export const specialSummonLocked = (state: DuelState, seat: Seat, id: string | null) =>
+  locksOn(state, seat).some((f) => f.effect.cannot === 'special_summon' && (f.effect.filter === null || (id !== null && fits(state, id, f.effect.filter, f.seat))));
+
 /** Whether a lock stops the player Tribute Summoning (Revealer of the Ice Barrier). */
 export const tributeSummonLocked = (state: DuelState, seat: Seat) => locksOn(state, seat).some((f) => f.effect.cannot === 'tribute_summon');
 

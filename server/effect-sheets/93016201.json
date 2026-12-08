@@ -1,0 +1,51 @@
+{
+  "code": 93016201,
+  "textHash": "8b9853958a81e3fc60c5f8a295652accd411e29482dc890e62d73c88fed057ea",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 2,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Continuous Trap during either player's turn",
+      "cost": "",
+      "effect": "Activates this card. It does nothing by itself and remains on the field to apply its effect.",
+      "targets": null,
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": []
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "quick",
+      "speed": 2,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "When a monster would be Special Summoned, or an effect that Special Summons a monster is activated; either player can use this",
+      "cost": "Pay 800 Life Points",
+      "effect": "Negate the Special Summon of a monster(s), and/or an effect that Special Summons a monster(s), and destroy those cards.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

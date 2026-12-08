@@ -236,3 +236,65 @@ New eval cases cover Sangan, Solemn Judgment (both effects), Horn of Heaven, Bar
 Turtle, Jirai Gumo, Crass Clown, Dream Clown, Yado Karu, Stim-Pack, Mushroom Man #2, Castle of Dark Illusions with
 Pumpking, Cocoon of Evolution, Larvae Moth, Kazejin, Dark Elf, Electric Lizard, Insect Soldiers of the Sky, Share the
 Pain, The Unhappy Maiden, Fake Trap and Gate Guardian. Engine tests cover lures, Steel Scorpion's mark and attack costs.
+
+## Edison starter decks
+
+Since 2026-12-08 the site targets the Edison format only. edisonformat.net's starter decks become premade decks a
+pair at a time, and the pool grows toward every Edison-legal card. A premade deck's `.ydk` file in
+`server/premade-decks/` lists its Main, Extra and Side Deck; every card in it joins the pool, the Side Deck included.
+
+**Errata.** Some cards worked differently in April 2010. `server/errata/edison.json` holds edisonformat.net's list
+(rules/errata): each card's Edison text and the site's rulings notes. Every card sync gives those cards that text, with
+the notes after it, so players, the judge and the sheets all read Edison's version. A sheet is written from it like any
+other text. Cards affected so far: Brain Control (any face-up monster), Goyo Guardian (any Tuner), Brionac (either
+field, no once per turn), Ryko (targets, destroys, then sends), Sangan (no name lock, no once per turn), Soul Exchange
+(the Tribute isn't forced), Quickdraw Synchron (an Ignition effect from the hand) and Ultimate Offering (summons during
+resolution). Cards on the list that join the pool later need their sheets written from the Edison text.
+
+### Blackwing and Vayu Turbo
+
+56 cards: 8 already had sheets, and 48 new sheets were written in the thread (Side Decks included).
+
+Built for them:
+
+- **Synchro materials with filters.** `tunerFilter` and `nonTuners.filter` ("1 "Blackwing" Tuner + 1 or more
+  non-Tuner monsters", Dark End Dragon's DARK non-Tuners).
+- **`destroyed_after_targeted`** (Spirit Reaper): destroyed once an effect that targets it resolves.
+- **`cannot_special_summon`** (Blizzard the Far North, Vanity's Fiend), and a `lock` with `cannot: "special_summon"`
+  ("Neither player can Special Summon monsters": Vanity's Fiend, Fossil Dyna Pachycephalo).
+- **Face-down Special Summons.** `special_summon` with position `face_down` (Super-Nimble Mega Hamster); the opponent's
+  log hides the card.
+- **Wedge Counters.** The counter `wedge`, `remove_counters` with `count: "all"`, and the selection `paid` for the cards
+  a cost was paid with (Blackwing Armor Master).
+
+Still `judged`, and why:
+
+- Black Whirlwind: the search compares ATK with the Summoned monster's.
+- Blackwing - Kalut the Moon Shadow: a quick effect from the hand in the Damage Step.
+- Blackwing - Silverwind the Ascendant (Synchro Summon trigger): targets compare DEF with its own ATK.
+- Blackwing - Sirocco the Dawn: the Summon without Tributing, and the ATK total of the other Blackwings.
+- Blackwing - Vayu the Emblem of Honor: the Synchro Monster's Level must equal the banished monsters' Levels.
+- Caius the Shadow Monarch: the damage depends on the banished card's Attribute.
+- Card Trooper: the number is chosen on resolution.
+- Chimeratech Fortress Dragon: its contact Fusion from either field, and ATK per material.
+- Deck Devastation Virus: it watches the opponent's draws for three turns.
+- Fossil Dyna Pachycephalo (flip): no filter yet for Special Summoned monsters. Its lock is scripted.
+- Goyo Guardian and Thought Ruler Archfiend (battle triggers): they reach the destroyed monster in the GY.
+- Legacy of Yata-Garasu: its second choice has its own activation condition.
+- Mind Crush: declaring a card name.
+- Nobleman of Crossout: banishing copies from both Decks when the monster was a Flip monster.
+- Pulling the Rug: it answers only effects activated in response to a Normal Summon.
+- Royal Oppression: negating Special Summons and effects that Special Summon, for either player.
+- Stardust Dragon: "would destroy" activations, and its End Phase revival.
+- Thought Ruler Archfiend (negation): it needs a Spell or Trap that targets exactly 1 Psychic monster.
+- Trap Dustshoot: looking at the hand, then picking a monster in it.
+
+Eval cases cover the new mechanics and most judged cards. Live run (2026-12-08): the judge passes all of them except
+Deck Devastation Virus, which it describes but doesn't carry out (0 of 3).
+
+Known differences from the official rulings:
+
+- Deck Devastation Virus: see above. Blackwing - Sirocco the Dawn can't target itself, since the judge's tools never let
+  a card target itself.
+- Bottomless Trap Hole destroys only one Summoned monster when several are Summoned at once.
+- Blackwing - Shura the Blue Flame triggers even when the destroyed monster doesn't reach the GY (a Token).

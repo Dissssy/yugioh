@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FIELD_ZONE, type DuelUpdate, type Intent, type PlayerView } from '@yugioh/engine';
-import type { AdminDuels, AdminUser, DeckDetail, DeckSummary, DuelDeck, DuelSummary, Me, Replay } from '@yugioh/shared';
+import type { AdminDuels, AdminUser, BanlistSummary, DeckDetail, DeckSummary, DuelDeck, DuelSummary, Me, Replay } from '@yugioh/shared';
 import { syncCards } from '../src/cards.ts';
 import { and, eq } from 'drizzle-orm';
 import { guests, matchEvents, pushSubscriptions } from '../src/db/schema.ts';
@@ -36,6 +36,8 @@ describe('card data', () => {
       ['Structure Deck: Freezing Chains', 41, 5],
       ['Starter Deck: Yugi (2002)', 50, 0],
       ['Starter Deck: Kaiba (2002)', 50, 0],
+      ['Edison: Blackwing', 40, 15],
+      ['Edison: Vayu Turbo', 40, 15],
     ]);
     const { body: xyz } = await admin.json<DeckDetail>(`${h.baseUrl}/api/decks/${decks[1]!.id}`);
     expect(xyz.main[0]!.name).toBe('Spirit of the Harp');
@@ -57,17 +59,20 @@ describe('a challenge link played by a guest', () => {
   let duel: DuelSummary;
   let decks: DeckSummary[];
 
-  const challenge = async (by: Browser) => (await by.json<DuelSummary>(`${h.baseUrl}/api/duels`, { method: 'POST', body: '{}' })).body;
+  // The premade decks include Xyz-era cards, which the default Edison list forbids, so these duels follow No list.
+  const noList = async () => (await new Browser().json<BanlistSummary[]>(`${h.baseUrl}/api/banlists`)).body.find((l) => l.slug === 'none')!.id;
+  const challenge = async (by: Browser) =>
+    (await by.json<DuelSummary>(`${h.baseUrl}/api/duels`, { method: 'POST', body: JSON.stringify({ banlistId: await noList() }) })).body;
   const call = <T>(b: Browser, path: string, body: unknown, method = 'POST') => b.json<T>(`${h.baseUrl}/api/duels/${duel.id}${path}`, { method, body: JSON.stringify(body) });
 
   it('lets a signed-out visitor accept a challenge link as a guest, and both choose their decks before it starts', async () => {
     admin = await login({ sub: 'admin', email: ADMIN_EMAIL, email_verified: true });
     await admin.json(`${h.baseUrl}/api/me/username`, { method: 'POST', body: JSON.stringify({ username: 'Ethan' }) });
     decks = (await admin.json<DeckSummary[]>(`${h.baseUrl}/api/decks`)).body;
-    const created = await admin.json<DuelSummary>(`${h.baseUrl}/api/duels`, { method: 'POST', body: '{}' });
+    const created = await admin.json<DuelSummary>(`${h.baseUrl}/api/duels`, { method: 'POST', body: JSON.stringify({ banlistId: await noList() }) });
     expect(created.status).toBe(201);
     duel = created.body;
-    expect(duel).toMatchObject({ status: 'waiting', banlist: 'TCG', premadeOnly: false, yourSeat: 0, canJoin: false, players: [{ name: 'Ethan', deck: null, ready: false }, null], result: null });
+    expect(duel).toMatchObject({ status: 'waiting', banlist: 'No list', premadeOnly: false, yourSeat: 0, canJoin: false, players: [{ name: 'Ethan', deck: null, ready: false }, null], result: null });
 
     guest = new Browser();
     const preview = await guest.json<DuelSummary>(`${h.baseUrl}/api/duels/${duel.id}`);

@@ -105,7 +105,8 @@ function apply(run: Run, op: Op, ctx: OpContext) {
       const free = monsterZonesFor(state, op.controller, false);
       check(free.length > 0, 'That player has no empty Main Monster Zone.');
       check(free.includes(op.zone), `Monster Zone ${op.zone + 1} isn't an empty Main Monster Zone of that player.`);
-      run.emit({ type: 'specialSummoned', player: op.controller, card: op.card, zone: op.zone, position: op.position });
+      check(!op.face_down || op.position === 'defense', 'A face-down monster is in Defense Position.');
+      run.emit({ type: 'specialSummoned', player: op.controller, card: op.card, zone: op.zone, position: op.position, faceDown: op.face_down });
       if (op.banish_when_leaves) run.emit({ type: 'banishWhenLeaves', card: op.card });
       if (at.zone === 'deck') shuffle(run, at.seat, ctx, null);
       return;

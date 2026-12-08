@@ -100,9 +100,12 @@ deck (38 cards isn't legal anywhere), and also a deck that's fine under one list
 
 A banlist is a name and a limit per card: 0, 1 or 2. Any card it doesn't list is allowed 3 copies.
 
-- **Default lists** have no owner and are rebuilt on every card import: **TCG** (current), **OCG** (current) and
-  **Goat** from YGOPRODeck's `banlist_info`; **Edison** (the TCG list of March 1, 2010) from `server/banlists/edison.json`,
-  since YGOPRODeck has no other historical lists; and **No list**. A file lists cards by passcode, and only cards in our
+- **Default lists** have no owner and are rebuilt on every card import: **Edison** (the TCG list of March 1, 2010,
+  the site's default since 2026-12-08: Ethan's players play only Edison) from `server/banlists/edison.json`, since
+  YGOPRODeck has no other historical lists; **TCG** (current), **OCG** (current) and **Goat** from YGOPRODeck's
+  `banlist_info`; and **No list**. A historical file also lists every card legal in its format (`legal`; for Edison,
+  products through Duelist Pack: Kaiba, April 2010, and earlier promos, taken from edisonformat.net's card list), and
+  the list forbids every pool card outside it, such as the Xyz-era premade decks' cards. A file lists cards by passcode, and only cards in our
   database are kept, the same as the lists from `banlist_info`. Another historical list is another file there.
 - **Players' lists** work like decks: private by default, shareable by link, and you can copy any list you can see.
   The editor is the same card search. Each result gets a 0 / 1 / 2 / 3 picker in place of +1 and −1.
@@ -132,7 +135,7 @@ A banlist is a name and a limit per card: 0, 1 or 2. Any card it doesn't list is
 A challenge records a **banlist** (its format) and whether decks must be premade. Choosing decks is a stage between
 accepting and rock-paper-scissors:
 
-1. The challenger makes the challenge and picks its banlist (TCG is the default), and **Any legal deck** or **Premade
+1. The challenger makes the challenge and picks its banlist (Edison is the default), and **Any legal deck** or **Premade
    decks only, with Side Deck swaps**. This applies to both players, guests and accounts alike.
 2. The opponent accepts. The duel is now **preparing** (between `waiting` and `active`).
 3. Each player chooses a deck (`pages/Prepare.tsx`): one of their own decks or a premade one, or under Any legal deck
@@ -186,7 +189,7 @@ Settled by Ethan on 2026-11-23.
 | Which cards are buildable | Every card in the pool, including premade-deck cards newer than `POOL_YEAR`. The year cap only holds back free cards that may belong to archetypes we don't have yet |
 | Draft area | None. Decks save as you go, and only decks legal under the duel's banlist are offered |
 | Fair duels against guests | Guests build the duel's copy of a deck in the pre-duel stage, the same way accounts do, and keep their decks as `.ydk` files they download and upload |
-| Banlists offered | No list, TCG, OCG, Goat and Edison, all selectable on a challenge. TCG is preselected |
+| Banlists offered | Edison, TCG, OCG, Goat and No list, all selectable on a challenge. Edison is preselected (TCG until 2026-12-08) |
 | Side Deck before best of 3 | Built and saved, and usable for one-for-one swaps in the pre-duel stage |
 | Who sees a shared deck | Anyone with the link. Copying it needs an account |
 | Fuzzy search library | MiniSearch |
