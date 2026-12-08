@@ -50,14 +50,24 @@ const escalateBody = z.object({ seq: z.number().int().min(0), note: z.string().m
 const contestBody = z.object({ seq: z.number().int().min(0), note: z.string().max(500).default('') });
 const reportBody = z.object({ code: z.number().int(), note: z.string().trim().min(1).max(1000) });
 
-/** A challenge names the banlist both decks follow (the default list if none), and whether decks must be premade. */
-const challengeBody = z.object({ banlistId: z.number().int().optional(), premadeOnly: z.boolean().default(false) });
+/**
+ * A challenge names the banlist both decks follow (the default list if none), whether decks must be premade, and
+ * whether it is a best of three.
+ */
+const challengeBody = z.object({ banlistId: z.number().int().optional(), premadeOnly: z.boolean().default(false), bestOf3: z.boolean().default(false) });
 const codes = (max: number) => z.array(z.number().int()).max(max);
 const deckBody: z.ZodType<DuelDeckSave> = z.union([
   z.object({ deckId: z.number().int() }),
   z.object({ name: z.string().trim().min(1).max(60), main: codes(SECTION_SIZE.main.max), extra: codes(SECTION_SIZE.extra.max), side: codes(SECTION_SIZE.side.max) }),
 ]);
 const readyBody = z.object({ ready: z.boolean() });
+/** Asking for a rematch readies the player, unless they'll change their deck first. */
+const rematchBody = z.object({ ready: z.boolean().default(true) });
+/**
+ * Between the games of a match, a deck changes only by Side Deck swaps (docs/matches.md). Each game's copy starts as
+ * the last game's, so a swap from it is a swap from the deck the match began with.
+ */
+const SIDING_ONLY = 'Between the games of a match, only swap cards with your Side Deck one for one.';
 const replayFrom = z.enum(['0', '1', 'both']).transform((v) => (v === 'both' ? v : (Number(v) as 0 | 1)));
 /** The seat a spectator has at the bottom of the board. */
 const watchFrom = z.enum(['0', '1']).transform((v) => Number(v) as 0 | 1);
@@ -156,7 +166,7 @@ export function duelRoutes(db: Db, catalog: Catalog, duels: Duels, guestCookie: 
     const banlist = await (body.data.banlistId === undefined ? defaultBanlist(db) : visibleBanlist(db, body.data.banlistId, p.viewer.user.id));
     if (!banlist) return void res.status(404).json({ error: "That banlist doesn't exist." });
     // A challenge made in the Discord Activity is one of the open games of the server (or DM) it was opened in.
-    const duelId = await duels.create(p.viewer.user.id, p.key, displayName(p.viewer), toBanlist(banlist), body.data.premadeOnly, placeOfRes(res));
+    const duelId = await duels.create(p.viewer.user.id, p.key, displayName(p.viewer), toBanlist(banlist), body.data.premadeOnly, body.data.bestOf3, placeOfRes(res));
     res.status(201).json(await duels.summarize((await duels.find(duelId))!, p.key, false));
   });
 
@@ -228,7 +238,8 @@ export function duelRoutes(db: Db, catalog: Catalog, duels: Duels, guestCookie: 
     if ('deckId' in save) {
       const picked = await deckForDuel(db, save.deckId, p.viewer.kind === 'user' ? p.viewer.user.id : null);
       if (!picked) return void res.status(404).json({ error: "That deck doesn't exist." });
-      next = (row) => (row.premadeOnly && !picked.premade ? 'This challenge is for premade decks only.' : picked);
+      next = (row) =>
+        row.game > 1 ? SIDING_ONLY : row.premadeOnly && !picked.premade ? 'This challenge is for premade decks only.' : picked;
     } else {
       const list = { main: save.main, extra: save.extra, side: save.side };
       const { cards } = await catalog.get();
@@ -236,6 +247,7 @@ export function duelRoutes(db: Db, catalog: Catalog, duels: Duels, guestCookie: 
       next = (row, current) => {
         // A premade deck stays premade through Side Deck swaps; any other change makes it the player's own.
         const swap = current !== null && isSideSwap(current, list);
+        if (row.game > 1 && !swap) return SIDING_ONLY;
         if (row.premadeOnly && !swap) return 'This challenge is for premade decks only: swap cards with the Side Deck one for one.';
         return { name: save.name, ...list, premade: swap && current.premade };
       };
@@ -258,7 +270,9 @@ export function duelRoutes(db: Db, catalog: Catalog, duels: Duels, guestCookie: 
   router.post('/duels/:id/rematch', async (req, res) => {
     const p = player(res);
     if (!p) return;
-    const result = await duels.rematch(req.params.id, p.key, (deck, banlist) => catalog.problems(deck, banlist, deck.premade));
+    const body = rematchBody.safeParse(req.body ?? {});
+    if (!body.success) return void res.status(400).json({ error: 'bad_request' });
+    const result = await duels.rematch(req.params.id, p.key, body.data.ready, (deck, banlist) => catalog.problems(deck, banlist, deck.premade));
     if (!result.ok) return void res.status(result.status).json({ error: result.error });
     res.status(201).json(await duels.summarize((await duels.find(result.id))!, p.key, false));
   });

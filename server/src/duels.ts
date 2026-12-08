@@ -6,7 +6,7 @@
 
 import { randomBytes, randomInt } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { and, desc, eq, gt, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lte, ne, or, sql } from 'drizzle-orm';
 import {
   cardOf,
   decide,
@@ -43,7 +43,7 @@ import {
   type Seat,
   type Sight,
 } from '@yugioh/engine';
-import { NO_BANLIST, type Banlist, type DuelDeck, type DuelSummary, type YourMove, type GamePreview, type PreviewCard, type PreviewSide, type Replay } from '@yugioh/shared';
+import { NO_BANLIST, type Banlist, type DuelDeck, type DuelSummary, type MatchScore, type YourMove, type GamePreview, type PreviewCard, type PreviewSide, type Replay } from '@yugioh/shared';
 import { loadCards } from './cards.ts';
 import type { Db, Tx } from './db/client.ts';
 import { matchEvents, matches, sheetReports } from './db/schema.ts';
@@ -158,10 +158,13 @@ export class Duels {
     this.responseFloorMs = responseFloorMs;
   }
 
-  /** A challenge: the challenger takes seat 0 and waits for an opponent. Decks are chosen once both have sat down. */
-  async create(userId: number, seatKey: string, name: string, banlist: Banlist, premadeOnly: boolean, place: string | null): Promise<string> {
+  /**
+   * A challenge: the challenger takes seat 0 and waits for an opponent. Decks are chosen once both have sat down.
+   * `bestOf3` makes it the first game of a match (docs/matches.md).
+   */
+  async create(userId: number, seatKey: string, name: string, banlist: Banlist, premadeOnly: boolean, bestOf3: boolean, place: string | null): Promise<string> {
     const id = randomBytes(12).toString('base64url');
-    await this.db.insert(matches).values({ id, createdBy: userId, seat0: seatKey, name0: name, banlist, premadeOnly, place });
+    await this.db.insert(matches).values({ id, createdBy: userId, seat0: seatKey, name0: name, banlist, premadeOnly, place, series: bestOf3 ? id : null });
     return id;
   }
 
@@ -241,31 +244,55 @@ export class Duels {
       yourMove: yourSeat === null ? null : await this.moveOf(row, yourSeat),
       rematchOf: row.rematchOf,
       rematch: row.status === 'finished' ? ((await this.db.query.matches.findFirst({ columns: { id: true }, where: eq(matches.rematchOf, row.id) }))?.id ?? null) : null,
+      match: await this.score(row),
     };
+  }
+
+  /** Where the duel stands in its match: the games won up to and including it. Null for a single duel. */
+  async score(row: MatchRow): Promise<MatchScore | null> {
+    if (row.series === null) return null;
+    const games = await this.db
+      .select({ result: matches.result })
+      .from(matches)
+      .where(and(eq(matches.series, row.series), lte(matches.game, row.game)));
+    const wins: [number, number] = [0, 0];
+    for (const { result } of games) if (result && result.winner !== null) wins[result.winner]++;
+    return { game: row.game, wins, winner: wins[0] === 2 ? 0 : wins[1] === 2 ? 1 : null };
   }
 
   /**
    * A player asks for a rematch of a finished duel, or accepts the one their opponent asked for: the same players in
    * the same seats, with the same banlist and decks, and this player Ready. It starts once both are; either may change
    * their deck before that, as in any duel's pre-duel stage. An AI opponent is Ready at once. Returns the rematch's ID.
+   *
+   * In a match still going (docs/matches.md) it is the match's next game instead, with each deck as it was last game,
+   * to Side Deck. After a match is over, it is a new match, with the decks as they were in its first game.
+   * With `ready` false it is made (or found) without readying the player, who goes to change their deck first.
    */
-  async rematch(id: string, seatKey: string, problems: (deck: DuelDeck, banlist: Banlist) => Promise<string[]>): Promise<{ ok: true; id: string } | Refusal> {
+  async rematch(id: string, seatKey: string, ready: boolean, problems: (deck: DuelDeck, banlist: Banlist) => Promise<string[]>): Promise<{ ok: true; id: string } | Refusal> {
     const row = await this.find(id);
     const seat = row ? seatIn(row, seatKey) : null;
     if (!row || seat === null) return { ok: false, status: 403, error: "You're not playing in this duel." };
     if (row.status !== 'finished') return { ok: false, status: 409, error: 'A rematch can only follow a finished duel.' };
-    const { seat0, seat1, name0, name1, banlist, premadeOnly, place, deck0, deck1, createdBy } = row;
+    const { seat0, seat1, name0, name1, banlist, premadeOnly, place, createdBy } = row;
+    const nextId = randomBytes(12).toString('base64url');
+    const score = await this.score(row);
+    const over = score !== null && score.winner !== null;
+    const decks = (over ? await this.find(row.series!) : row) ?? row;
+    const match = score === null ? { series: null, game: 1 } : over ? { series: nextId, game: 1 } : { series: row.series, game: row.game + 1 };
     await this.db
       .insert(matches)
-      .values({ id: randomBytes(12).toString('base64url'), createdBy, seat0, seat1, name0, name1, banlist, premadeOnly, place, deck0, deck1, status: 'preparing', rematchOf: id })
+      .values({ id: nextId, createdBy, seat0, seat1, name0, name1, banlist, premadeOnly, place, deck0: decks.deck0, deck1: decks.deck1, status: 'preparing', rematchOf: id, ...match })
       .onConflictDoNothing({ target: matches.rematchOf });
     const next = (await this.db.query.matches.findFirst({ where: eq(matches.rematchOf, id) }))!;
     // Asking again once it has started just leads to it.
     if (next.status !== 'preparing') return { ok: true, id: next.id };
     const ai = [seat0, seat1].find(isAiKey);
     if (ai) await this.ready(next.id, ai, true, problems);
-    const readied = await this.ready(next.id, seatKey, true, problems);
-    if (!readied.ok) return readied;
+    if (ready) {
+      const readied = await this.ready(next.id, seatKey, true, problems);
+      if (!readied.ok) return readied;
+    }
     this.onChange?.(id);
     return { ok: true, id: next.id };
   }
@@ -350,8 +377,25 @@ export class Duels {
     return result;
   }
 
-  /** Shuffles both decks and starts the duel; rock-paper-scissors then decides who goes first. */
+  /**
+   * Shuffles both decks and starts the duel; rock-paper-scissors then decides who goes first, except in a later game
+   * of a match, where the loser of the game before chooses (after a draw, whoever chose in it chooses again).
+   */
   private async start(tx: Tx, row: MatchRow) {
+    let chooser: Seat | undefined;
+    if (row.game > 1 && row.rematchOf !== null) {
+      const before = await tx.query.matches.findFirst({ columns: { result: true }, where: eq(matches.id, row.rematchOf) });
+      if (before?.result?.winner === 0 || before?.result?.winner === 1) chooser = before.result.winner === 0 ? 1 : 0;
+      else {
+        const [chosen] = await tx
+          .select({ event: matchEvents.event })
+          .from(matchEvents)
+          .where(and(eq(matchEvents.matchId, row.rematchOf), sql`${matchEvents.event}->>'type' = 'orderChosen'`))
+          .orderBy(asc(matchEvents.seq))
+          .limit(1);
+        chooser = (chosen?.event as Extract<DuelEvent, { type: 'orderChosen' }> | undefined)?.player;
+      }
+    }
     const [deck0, deck1] = [row.deck0!, row.deck1!];
     const cards = await loadCards(this.db, [...deck0.main, ...deck0.extra, ...deck1.main, ...deck1.extra]);
     const events = startDuel(
@@ -362,6 +406,7 @@ export class Duels {
         ],
         cards,
         sheets: await loadSheets(this.db, cards),
+        ...(chooser === undefined ? {} : { chooser }),
       },
       this.random,
     );

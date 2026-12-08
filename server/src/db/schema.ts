@@ -166,8 +166,15 @@ export const matches = pgTable(
      * the duels of a series (a later best of three) follow each other through this.
      */
     rematchOf: text('rematch_of').unique(),
+    /**
+     * A best of three (docs/matches.md): the ID of the match's first game, which every game of it carries (the first
+     * game its own). Null for a single duel. Each game is a duel of its own, following the last through `rematchOf`.
+     */
+    series: text('series'),
+    /** Which game of its match this duel is, from 1. */
+    game: integer('game').notNull().default(1),
   },
-  (t) => [index('matches_place').on(t.place, t.createdAt), foreignKey({ columns: [t.rematchOf], foreignColumns: [t.id] }).onDelete('set null')],
+  (t) => [index('matches_place').on(t.place, t.createdAt), index('matches_series').on(t.series), foreignKey({ columns: [t.rematchOf], foreignColumns: [t.id] }).onDelete('set null')],
 );
 
 /** The duel's append-only event log. The board is the fold of these events. */

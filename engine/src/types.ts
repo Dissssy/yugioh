@@ -750,7 +750,8 @@ export type Then = { do: 'open' } | { do: 'main1' } | { do: 'damage_step' } | { 
  * Where the duel is: deciding who goes first, or in the timing of effects (docs/chains.md).
  * - `rps`: before the first turn, both players pick rock, paper or scissors. `picks` stay hidden from the opponent;
  *   `last` is the tied round before, if any.
- * - `order`: `chooser` won rock-paper-scissors and picks whether to go first or second.
+ * - `order`: `chooser` picks whether to go first or second: the winner of rock-paper-scissors (`hands`), or in a later
+ *   game of a match, the loser of the game before (`hands` null).
  * - `open`: the turn player acts.
  * - `triggers`: triggers from what just happened go on the chain, turn player's first (mandatory before optional).
  *   `handled` holds `card:effect` keys already activated or set aside, `passed` the players who declined the rest.
@@ -761,7 +762,7 @@ export type Then = { do: 'open' } | { do: 'main1' } | { do: 'damage_step' } | { 
  */
 export type DuelStep =
   | { at: 'rps'; picks: [Hand | null, Hand | null]; last: [Hand, Hand] | null }
-  | { at: 'order'; chooser: Seat; hands: [Hand, Hand] }
+  | { at: 'order'; chooser: Seat; hands: [Hand, Hand] | null }
   | { at: 'open' }
   | { at: 'triggers'; cause: Happening | null; then: Then; handled: string[]; passed: Seat[] }
   /**
@@ -1162,12 +1163,17 @@ export type DuelEvent =
       instances: Record<string, { code: number; owner: Seat }>;
       /** Decks already shuffled, top first. */
       players: [StartingPlayer, StartingPlayer];
+      /**
+       * Who chooses to go first, when that's already decided: in a later game of a match, the loser of the game before
+       * (docs/matches.md). Left out, rock-paper-scissors decides it.
+       */
+      chooser?: Seat;
     }
   /** A player's rock-paper-scissors pick. Only that player sees it until both have picked. */
   | { type: 'rpsPicked'; player: Seat; hand: Hand }
   /** Both picks, shown together. `winner` chooses who goes first; on a tie (null) both pick again. */
   | { type: 'rpsShown'; hands: [Hand, Hand]; winner: Seat | null }
-  /** The winner of rock-paper-scissors chose who goes first. */
+  /** The winner of rock-paper-scissors (or the loser of a match's last game) chose who goes first. */
   | { type: 'orderChosen'; player: Seat; first: Seat }
   | { type: 'intent'; player: Seat; intent: Intent }
   | { type: 'turnStarted'; player: Seat; turn: number }
@@ -1345,7 +1351,7 @@ export interface Blocked {
  */
 export type StartView =
   | { at: 'rps'; yours: Hand | null; theirsIn: boolean; last: [Hand, Hand] | null }
-  | { at: 'order'; chooser: Seat; hands: [Hand, Hand] };
+  | { at: 'order'; chooser: Seat; hands: [Hand, Hand] | null };
 
 /**
  * An event as one player may see it: a card Set by the opponent has no ID, nor does a card moving between places

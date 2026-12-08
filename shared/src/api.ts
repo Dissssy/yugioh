@@ -126,8 +126,21 @@ export interface DuelSummary {
   yourMove: YourMove | null;
   /** The duel this one is a rematch of, if it is one. */
   rematchOf: string | null;
-  /** This duel's rematch, once a player asked for one. */
+  /** This duel's rematch, once a player asked for one: in a match still going, its next game. */
   rematch: string | null;
+  /** Where this duel stands in its best of three, or null for a single duel. */
+  match: MatchScore | null;
+}
+
+/**
+ * A game of a best of three (docs/matches.md): which game it is, and the games each seat had won once it ended
+ * (before it ends, the games before it). The match is over once a seat has won two; a draw counts for no one.
+ */
+export interface MatchScore {
+  game: number;
+  wins: [number, number];
+  /** The seat that won the match with this game, or null while it goes on. */
+  winner: 0 | 1 | null;
 }
 
 /**
@@ -142,6 +155,16 @@ export interface DuelPlayer {
   deck: string | null;
   /** Whether the player has pressed Ready in the pre-duel stage. */
   ready: boolean;
+}
+
+/**
+ * How often each card is played: of the decks that started a duel between two people (Claude's duels left out), how
+ * many had the card in their Main or Extra Deck. A deck counts once per duel it started, however many copies it holds.
+ */
+export interface CardUsage {
+  decks: number;
+  /** Card code to the number of those decks that held it. Cards in none are left out. */
+  cards: Record<number, number>;
 }
 
 /** A player's copy of a deck for one duel. Changing it changes no saved deck. */

@@ -81,7 +81,7 @@ function Join({ duel, me }: { duel: DuelSummary; me: Me }) {
       <div className="notice-body">
         <p>
           Once you accept, you both choose your decks. Both decks follow the <strong>{duel.banlist}</strong> banlist
-          {duel.premadeOnly ? ', and must be premade decks' : ''}.
+          {duel.premadeOnly ? ', and must be premade decks' : ''}.{duel.match && ' It is a best of 3: first to two wins, with Side Decking between games.'}
         </p>
         {asGuest && (
           <label className="field">

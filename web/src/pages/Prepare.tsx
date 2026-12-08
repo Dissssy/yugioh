@@ -14,6 +14,7 @@ import {
 import { useMemo, useState } from 'react';
 import { api, errorText, useDecks } from '../api.ts';
 import { CopyLink } from '../CopyLink.tsx';
+import { matchText } from '../DuelCard.tsx';
 import { useCatalog, type Catalog } from '../decks/catalog.ts';
 import { DeckProblems, SaveState, useAutosave } from '../decks/DeckBuilder.tsx';
 import { DeckEditor } from '../decks/DeckEditor.tsx';
@@ -52,9 +53,16 @@ export function Prepare({ duel }: { duel: DuelSummary }) {
 
 /** What the challenge allows, and where the opponent is. */
 function Terms({ duel }: { duel: DuelSummary }) {
+  if (duel.match && duel.match.game > 1)
+    return (
+      <p className="muted small">
+        <strong>{matchText(duel.match, duel.players, duel.yourSeat)}.</strong> Between games you can swap cards between the Side Deck and the rest, one for
+        one. Your deck starts as it was last game.
+      </p>
+    );
   return (
     <p className="muted small">
-      Both decks follow the <strong>{duel.banlist}</strong> banlist.{' '}
+      Both decks follow the <strong>{duel.banlist}</strong> banlist.{duel.match && ' Best of 3, Side Decking between games.'}{' '}
       {duel.premadeOnly
         ? 'This challenge is for premade decks only: you can swap cards between the Side Deck and the rest, one for one.'
         : 'Any deck that follows it can play, and changes you make here are for this duel only.'}
@@ -143,7 +151,9 @@ function EditDuelDeck({
   const [list, setList] = useState<DeckList>({ main: deck.main, extra: deck.extra, side: deck.side });
   // The copy as the server last saved it: swaps count from there.
   const [saved, setSaved] = useState(deck);
-  const swapOnly = duel.premadeOnly;
+  // A premade-only challenge, and every game of a match after the first, change decks only by Side Deck swaps.
+  const siding = (duel.match?.game ?? 1) > 1;
+  const swapOnly = duel.premadeOnly || siding;
   // With swaps only, a change saves once every card swapped out has a card swapped in for it.
   const balanced = !swapOnly || isSideSwap(saved, list);
   const save = useSaveDeck(duel);
@@ -179,7 +189,7 @@ function EditDuelDeck({
       </div>
       <Terms duel={duel} />
       <div className="row builder-actions">
-        <button onClick={onChoose}>Choose another deck</button>
+        {!siding && <button onClick={onChoose}>Choose another deck</button>}
         {!swapOnly && <UploadYdk onDeck={upload} />}
         <DownloadYdk name={name} deck={list} />
       </div>

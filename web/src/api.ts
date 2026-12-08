@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { BanlistDetail, BanlistSummary, DeckSummary, DuelSummary, Me, OpenGames } from '@yugioh/shared';
+import type { BanlistDetail, CardUsage, BanlistSummary, DeckSummary, DuelSummary, Me, OpenGames } from '@yugioh/shared';
 
 export class ApiError extends Error {
   status: number;
@@ -42,6 +42,8 @@ export const useDecks = (check: { banlist?: number; duel?: string } = {}) =>
 export const useBanlists = () => useQuery({ queryKey: ['banlists'], queryFn: () => api<BanlistSummary[]>('/banlists') });
 export const useBanlist = (id: number | null) =>
   useQuery({ queryKey: ['banlist', id], queryFn: () => api<BanlistDetail>(`/banlists/${id}`), enabled: id !== null });
+/** How often each card is played. It changes only as duels start, so it's fetched once a few minutes at most. */
+export const useCardUsage = () => useQuery({ queryKey: ['card-usage'], queryFn: () => api<CardUsage>('/card-usage'), staleTime: 5 * 60_000 });
 export const useDuels = (enabled = true) => useQuery({ queryKey: ['duels'], queryFn: () => api<DuelSummary[]>('/duels'), enabled });
 /** The open games where the Discord Activity was opened (docs/discord.md), kept fresh while the page is open. */
 export const useOpenGames = () => useQuery({ queryKey: ['open-games'], queryFn: () => api<OpenGames>('/open-games'), refetchInterval: 5000 });
