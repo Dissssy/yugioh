@@ -242,7 +242,12 @@ export interface Token {
  * Kinds of counters. `standby` counts a card's Standby Phases, for effects that grow each Standby Phase (Stim-Pack,
  * Castle of Dark Illusions); it is never shown as a counter on the card.
  */
-export type Counter = 'spell' | 'standby';
+export const COUNTERS = ['spell', 'standby', 'wedge'] as const;
+export type Counter = (typeof COUNTERS)[number];
+/** A counter's name, as cards and the log say it. */
+export const COUNTER_NAMES: Record<Counter, string> = { spell: 'Spell Counter', standby: 'Standby Phase counter', wedge: 'Wedge Counter' };
+/** "1 Spell Counter", "2 Wedge Counters"; null for "all Wedge Counters". */
+export const countersText = (counter: Counter, count: number | null) => `${count ?? 'all'} ${COUNTER_NAMES[counter]}${count === 1 ? '' : 's'}`;
 
 export type Step =
   | { do: 'destroy'; cards: Selection }
@@ -298,7 +303,8 @@ export type Step =
   /** Places counters on each card selected, up to `max` on a card (null: no limit). */
   | { do: 'add_counters'; cards: Selection; counter: Counter; count: number; max: number | null }
   /** Removes counters from the card selected (a cost: "remove 1 Spell Counter from this card"). */
-  | { do: 'remove_counters'; cards: Selection; counter: Counter; count: number }
+  /** `all`: every such counter from every selected card that has any ("remove all Wedge Counters from your opponent's monsters"). */
+  | { do: 'remove_counters'; cards: Selection; counter: Counter; count: number | 'all' }
   /** The selected monsters' control passes to the activating player, until the End Phase or (null) for good. */
   | { do: 'take_control'; cards: Selection; until: 'end_phase' | null }
   /** The activating player gives control of the selected monsters they control to their opponent, for good (Mushroom Man #2). */
@@ -594,6 +600,8 @@ export type Selection =
   | { from: 'event' }
   /** The cards the last `move` or `special_summon` step of this effect moved or Summoned ("Special Summon ..., its ATK becomes 3300"). */
   | { from: 'moved' }
+  /** The cards paid as this effect's cost ("remove all Wedge Counters ...; those monsters that had Wedge Counters"). */
+  | { from: 'paid' }
   /** The top `count` cards of that player's Deck ("See the top 5 cards of your opponent's Deck"). */
   | { from: 'deck_top'; player: 'you' | 'opponent'; count: number };
 

@@ -71,7 +71,46 @@
         "by": null,
         "targeting": null
       },
-      "script": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "add_counters",
+                "cards": {
+                  "from": "battling",
+                  "filter": {
+                    "side": "either",
+                    "places": [],
+                    "kinds": [],
+                    "types": [],
+                    "races": [],
+                    "attributes": [],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": null,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  }
+                },
+                "counter": "wedge",
+                "count": 1,
+                "max": 1
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
       "continuous": null,
       "status": "unverified"
     },
@@ -86,7 +125,59 @@
       "effect": "The ATK and DEF of those monsters that had Wedge Counters become 0 until the end of this turn.",
       "targets": null,
       "when": null,
-      "script": null,
+      "script": {
+        "conditions": [],
+        "cost": [
+          {
+            "do": "remove_counters",
+            "cards": {
+              "from": "all",
+              "filter": {
+                "side": "opponent",
+                "places": [
+                  "monsters"
+                ],
+                "kinds": [],
+                "types": [],
+                "races": [],
+                "attributes": [],
+                "named": null,
+                "except": null,
+                "extraDeck": null,
+                "faceUp": null,
+                "position": null,
+                "level": null,
+                "atk": null,
+                "def": null,
+                "original": false
+              },
+              "includeSelf": false
+            },
+            "counter": "wedge",
+            "count": "all"
+          }
+        ],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "set_stats",
+                "cards": {
+                  "from": "paid"
+                },
+                "atk": 0,
+                "def": 0,
+                "level": null,
+                "until": "end_of_turn"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
       "continuous": null,
       "status": "unverified"
     }

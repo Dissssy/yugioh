@@ -1,7 +1,7 @@
 // Chains over HTTP: response windows the server closes by itself, a trap answering an attack, and scripted triggers.
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { evolve, replay, startDuel, statsOf, type DuelEvent, type DuelState, type DuelUpdate, type Intent, type PlayerView, type Seat } from '@yugioh/engine';
+import { evolve, replay, startDuel, statsOf, type DuelEvent, type DuelState, type DuelUpdate, type Intent, type PlayerView, type Seat, type CardFilter, type SheetEffect } from '@yugioh/engine';
 import type { DeckSummary, DuelSummary } from '@yugioh/shared';
 import { loadCards, syncCards } from '../src/cards.ts';
 import { decks, effectSheets, matchEvents } from '../src/db/schema.ts';
@@ -189,6 +189,31 @@ describe('scripted triggers', () => {
     s = evolve(s, { type: 'effectActivated', player: 0, card: ids.magnaDrago, effect: 0, zone: null, cause: null });
     s = await runLink(s);
     expect(statsOf(s, ids.magnaDrago).atk).toBe(1600);
+  });
+
+  it('pays a cost that removes every Wedge Counter, then reaches the monsters that had them', async () => {
+    const { ids, state } = await setUp();
+    let s = evolve(state(), { type: 'normalSummoned', player: 0, card: ids.speedWarrior, zone: 0, extra: null });
+    s = evolve(s, { type: 'countersChanged', card: ids.zubaba, counter: 'wedge', delta: 1 });
+    const all: CardFilter = { side: 'opponent', places: ['monsters'], kinds: [], types: [], races: [], attributes: [], named: null, except: null, extraDeck: null, faceUp: null, position: null, level: null, atk: null, def: null, original: false };
+    const sheet = s.sheets[SPEED_WARRIOR]!;
+    const wedges: SheetEffect = {
+      ...sheet.effects[0]!,
+      kind: 'ignition',
+      when: null,
+      script: {
+        conditions: [],
+        cost: [{ do: 'remove_counters', cards: { from: 'all', filter: all, includeSelf: false }, counter: 'wedge', count: 'all' }],
+        targets: null,
+        options: [{ label: '', cost: [], steps: [{ do: 'set_stats', cards: { from: 'paid' }, atk: 0, def: 0, level: null, until: 'end_of_turn' }] }],
+        unapplied: null,
+      },
+    };
+    s = { ...s, sheets: { ...s.sheets, [SPEED_WARRIOR]: { ...sheet, effects: [wedges] } } };
+    s = evolve(s, { type: 'effectActivated', player: 0, card: ids.speedWarrior, effect: 0, zone: null, cause: null });
+    s = await runLink(s);
+    expect(statsOf(s, ids.zubaba)).toMatchObject({ atk: 0, def: 0 });
+    expect(s.players[1].monsters[0]!.counters.wedge).toBe(0);
   });
 });
 

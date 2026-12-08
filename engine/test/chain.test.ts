@@ -14,6 +14,7 @@ import {
   viewFor,
   type CardData,
   type CardFilter,
+  type Continuous,
   type DuelEvent,
   type DuelState,
   type EffectSheet,
@@ -375,7 +376,7 @@ describe('responding to a summon', () => {
   it('stops both players Special Summoning while a lock on it is face-up', () => {
     const events = stacked(pad([2, 2, 2, 2, 2, 1]), pad([3, 2, 2, 2, 2, 2]));
     const start = events[0] as Extract<DuelEvent, { type: 'duelStarted' }>;
-    const lock = { apply: 'lock', player: 'both', cannot: 'special_summon', filter: null, perTurn: null, setFirst: false, while: [] } as const;
+    const lock: Continuous = { apply: 'lock', player: 'both', cannot: 'special_summon', filter: null, perTurn: null, setFirst: false, while: [] };
     events[0] = { ...start, sheets: { ...start.sheets, 1: sheet(1, effect({ kind: 'continuous', continuous: lock })) } };
     const t = new Table(events);
     expect(specialSummonProblem(t.state, 0, 'a4')).toBeNull();

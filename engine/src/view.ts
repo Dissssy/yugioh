@@ -6,7 +6,7 @@ import { statsOf } from './continuous.ts';
 import { describeFilter, describeGrant } from './script.ts';
 import { evolve, locate, replay, summonName } from './state.ts';
 import type { CardView, DuelEvent, DuelState, FieldCard, FieldCardView, Hand, LogEntry, LogEvent, Phase, Place, PlayerView, Seat, SeatStep, Sight, StartView } from './types.ts';
-import { PHASE_NAMES } from './types.ts';
+import { countersText, PHASE_NAMES } from './types.ts';
 
 /** Whether `sight` sees the hidden cards `owner` holds. */
 const knows = (sight: Sight, owner: Seat) => sight === 'all' || sight === owner;
@@ -413,7 +413,7 @@ function describe(state: DuelState, event: LogEvent): string | null {
     case 'setAgain':
       return null;
     case 'countersChanged':
-      return `${name(event.card)} ${event.delta > 0 ? 'gets' : 'loses'} ${Math.abs(event.delta)} ${event.counter === 'spell' ? 'Spell Counter' : 'Standby Phase counter'}${Math.abs(event.delta) === 1 ? '' : 's'}`;
+      return `${name(event.card)} ${event.delta > 0 ? 'gets' : 'loses'} ${countersText(event.counter, Math.abs(event.delta))}`;
     case 'damageStepStarted':
     case 'replacementOffered':
     case 'rollbackOffered':

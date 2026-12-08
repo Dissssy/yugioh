@@ -6,7 +6,7 @@ import { levelNow, nameOf, restricted, specialSummonLocked, statsOf } from './co
 import { fusionMonsters } from './fusion.ts';
 import { levelOf, locate, monsterZonesFor, other, summonMatches, summonName } from './state.ts';
 import type { CardData, CardFilter, Condition, DuelState, Grant, Happening, Range, Restriction, Script, Seat, Selection, Step } from './types.ts';
-import { PHASE_NAMES } from './types.ts';
+import { COUNTER_NAMES, countersText, PHASE_NAMES } from './types.ts';
 
 /** The script of a card's effect, if it has one that hasn't been flagged. */
 export function scriptOf(state: DuelState, card: string, effect: number): Script | null {
@@ -217,8 +217,8 @@ function stepProblem(state: DuelState, step: Step, seat: Seat, card: string, fre
     const problem = specialSummonProblem(state, seat, card);
     if (problem) return problem;
   }
-  if (step.do === 'remove_counters' && selected(state, sel, seat, card).every((id) => (onFieldCard(state, id)?.counters[step.counter] ?? 0) < step.count)) {
-    return `There aren't ${step.count} ${step.counter === 'spell' ? 'Spell Counter' : 'Standby Phase counter'}${step.count === 1 ? '' : 's'} to remove.`;
+  if (step.do === 'remove_counters' && selected(state, sel, seat, card).every((id) => (onFieldCard(state, id)?.counters[step.counter] ?? 0) < (step.count === 'all' ? 1 : step.count))) {
+    return step.count === 'all' ? `There are no ${COUNTER_NAMES[step.counter]}s to remove.` : `There aren't ${countersText(step.counter, step.count)} to remove.`;
   }
   if (sel.from === 'battling' && battling(state, sel.filter, seat, card).length === 0) return `This card isn't battling a ${describeFilter(sel.filter)}.`;
   if (sel.from === 'all' && cardsFitting(state, sel.filter, seat, sel.includeSelf ? '' : card).length === 0) return `There is no ${describeFilter(sel.filter)}.`;
@@ -260,6 +260,7 @@ function selected(state: DuelState, sel: Selection, seat: Seat, card: string): s
       return battling(state, sel.filter, seat, card);
     case 'event':
     case 'moved':
+    case 'paid':
       return [];
     case 'deck_top':
       return deckTop(state, sel, seat);

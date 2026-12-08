@@ -44,7 +44,7 @@ import {
   fromHandToGraveyard,
   visibleTo,
   type CardFilter,
-  type Counter,
+  countersText,
   type DuelEvent,
   type DuelState,
   type JudgeRecord,
@@ -58,7 +58,6 @@ import {
 import { checkQuestion, judge, placeInto, type JudgeCall, type JudgeDeps, type JudgeOutcome, type ModelCall } from './judge.ts';
 import type { AskPlayer } from './tools.ts';
 
-const counterName = (counter: Counter, count: number) => `${count} ${counter === 'spell' ? 'Spell Counter' : 'Standby Phase counter'}${count === 1 ? '' : 's'}`;
 
 /** The `model` of a ruling made by a script. */
 export const SCRIPT = 'script';
@@ -122,6 +121,11 @@ export async function runScript(call: JudgeCall, deps: Pick<JudgeDeps, 'ask' | '
     ([0, 1] as const).every((p) => visibleTo(before, id, p)) || ([0, 1] as const).every((p) => visibleTo(state, id, p)) ? cardOf(state, id).name : 'a card';
   const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
+  /** A card face-up or face-down on the field, or null. */
+  const onField = (id: string) => {
+    const at = locate(state, id);
+    return at && (at.zone === 'monsters' || at.zone === 'spellTraps') ? state.players[at.seat][at.zone][at.index]! : null;
+  };
   /** Targets an earlier step of this effect Special Summoned or took control of: still its targets ("Special Summon it, and if you do, equip this card to it"). */
   const movedHere = new Set<string>();
   /** The cards a selection picks, asking the player when it is theirs to choose. */
@@ -131,6 +135,7 @@ export async function runScript(call: JudgeCall, deps: Pick<JudgeDeps, 'ask' | '
     if (sel.from === 'all') return cardsFitting(state, sel.filter, seat, sel.includeSelf ? '' : self);
     if (sel.from === 'battling') return battling(state, sel.filter, seat, self);
     if (sel.from === 'moved') return moved.filter((id) => locate(state, id));
+    if (sel.from === 'paid') return paid.filter((id) => locate(state, id));
     if (sel.from === 'deck_top') return deckTop(state, sel, seat);
     if (sel.from === 'event') {
       const cause = link.cause && link.cause.event !== 'phase' ? link.cause.card : null;
@@ -535,13 +540,19 @@ export async function runScript(call: JudgeCall, deps: Pick<JudgeDeps, 'ask' | '
           apply({ op: 'add_counters', card: id, counter: step.counter, count: step.count, max: step.max });
           counted.push(id);
         }
-        return counted.length ? `${list(counted.map((id) => shown(id, before)))} got ${counterName(step.counter, step.count)}.` : null;
+        return counted.length ? `${list(counted.map((id) => shown(id, before)))} got ${countersText(step.counter, step.count)}.` : null;
       }
       case 'remove_counters': {
+        if (step.count === 'all') {
+          const had = (await select(step.cards, 'remove counters from')).filter((id) => (onField(id)?.counters[step.counter] ?? 0) > 0);
+          for (const id of had) apply({ op: 'remove_counters', card: id, counter: step.counter, count: onField(id)!.counters[step.counter]! });
+          if (cost) paid.push(...had);
+          return had.length ? `${countersText(step.counter, null)} removed from ${list(had.map((id) => shown(id, before)))}.` : null;
+        }
         const [id] = await select(step.cards, 'remove counters from', 1);
         if (!id) return null;
         apply({ op: 'remove_counters', card: id, counter: step.counter, count: step.count });
-        return `${counterName(step.counter, step.count)} removed from ${shown(id, before)}.`;
+        return `${countersText(step.counter, step.count)} removed from ${shown(id, before)}.`;
       }
       case 'forbid': {
         const player = step.player === 'you' ? seat : seat === 0 ? 1 : 0;

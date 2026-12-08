@@ -24,7 +24,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import Anthropic from '@anthropic-ai/sdk';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { DESTINATIONS, FORBIDDEN, SHIELDS, FUSION_PLACES, LOCK_UNTIL, RESTRICTIONS, UNTIL, type CardData, type Condition, type Continuous, type ModelUsage, type EffectSheet, type Materials, type Script, type Selection, type SheetEffect, type StatValue, type Step, type When } from '@yugioh/engine';
+import { COUNTERS, DESTINATIONS, FORBIDDEN, SHIELDS, FUSION_PLACES, LOCK_UNTIL, RESTRICTIONS, UNTIL, type CardData, type Condition, type Continuous, type ModelUsage, type EffectSheet, type Materials, type Script, type Selection, type SheetEffect, type StatValue, type Step, type When } from '@yugioh/engine';
 import type { Db } from './db/client.ts';
 import { cards, effectSheets, sheetRevisions } from './db/schema.ts';
 import { costOf, usageOf } from './judge/pricing.ts';
@@ -55,6 +55,7 @@ const selection = z.union([
   z.object({ from: z.literal('battling'), filter: cardFilter }),
   z.object({ from: z.literal('event') }),
   z.object({ from: z.literal('moved') }),
+  z.object({ from: z.literal('paid') }),
   z.object({ from: z.literal('deck_top'), player: z.enum(['you', 'opponent']), count: z.number().int().min(1) }),
   z.object({ from: z.literal('random'), filter: cardFilter, min: z.number().int().min(0), count: z.number().int().min(1) }),
   z.object({ from: z.literal('their_choice'), filter: cardFilter, count: z.number().int().min(1) }),
@@ -107,8 +108,8 @@ const step = z.union([
   z.object({ do: z.literal('negate_effects'), cards: selection }),
   z.object({ do: z.literal('set_again') }),
   z.object({ do: z.literal('fusion_summon'), from: z.array(z.enum(FUSION_PLACES)).min(1) }),
-  z.object({ do: z.literal('add_counters'), cards: selection, counter: z.enum(['spell', 'standby']), count: z.number().int().min(1), max: z.number().int().min(1).nullable() }),
-  z.object({ do: z.literal('remove_counters'), cards: selection, counter: z.enum(['spell', 'standby']), count: z.number().int().min(1) }),
+  z.object({ do: z.literal('add_counters'), cards: selection, counter: z.enum(COUNTERS), count: z.number().int().min(1), max: z.number().int().min(1).nullable() }),
+  z.object({ do: z.literal('remove_counters'), cards: selection, counter: z.enum(COUNTERS), count: z.union([z.number().int().min(1), z.literal('all')]) }),
   z.object({ do: z.literal('reveal'), cards: selection }),
   z.object({ do: z.literal('set_from_hand'), player: z.enum(['you', 'targets_controller']) }),
   z.object({
@@ -145,7 +146,7 @@ const condition = z.union([
       z.object({ if: z.literal('outnumbered'), by: z.number().int().min(1) }),
       z.object({ if: z.literal('battling'), as: z.enum(['attacker', 'target']), damageStep: z.boolean() }),
       z.object({ if: z.literal('battle_opponent'), filter: cardFilter }),
-      z.object({ if: z.literal('counters'), filter: cardFilter, counter: z.enum(['spell', 'standby']), min: z.number().int().min(1) }),
+      z.object({ if: z.literal('counters'), filter: cardFilter, counter: z.enum(COUNTERS), min: z.number().int().min(1) }),
       z.object({ if: z.literal('last_attack'), on: z.enum(['attack', 'defense']) }),
       z.object({ if: z.literal('not_sent_this_turn') }),
       z.object({ if: z.literal('damage_calculation') }),
@@ -494,8 +495,8 @@ Steps (each "cards" is a selection):
 - {"do": "negate_effects", "cards"}: "but it has its effects negated" / "their effects are negated" on the monsters selected (after a special_summon of the targets, {"from": "targets"} still reaches them).
 - {"do": "set_again"}: "Set this card face-down instead of sending it to the GY".
 - {"do": "fusion_summon", "from"}: "Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Material": from ["hand", "field"] (also "deck" or "graveyard" when the text says so). The player picks the Fusion Monster and its materials, which go to the GY.
-- {"do": "add_counters", "cards", "counter", "count", "max"}: "place 1 Spell Counter on it (max. 1)": counter "spell", max 1 (null for no limit). Counter "standby" counts Standby Phases for a stats effect per "counters" (it is never shown as a counter on the card).
-- {"do": "remove_counters", "cards", "counter", "count"}: "remove 1 Spell Counter from this card", usually in cost.
+- {"do": "add_counters", "cards", "counter", "count", "max"}: "place 1 Spell Counter on it (max. 1)": counter "spell", max 1 (null for no limit). Counter "wedge" for Wedge Counters. Counter "standby" counts Standby Phases for a stats effect per "counters" (it is never shown as a counter on the card).
+- {"do": "remove_counters", "cards", "counter", "count"}: "remove 1 Spell Counter from this card", usually in cost. count "all" removes every such counter from each selected card that has any ("remove all Wedge Counters from your opponent's monsters": an all selection of the opponent's monsters); in cost, the cards it took them from are paid.
 - {"do": "link", "cards"}: equip this card to the monster the selection picks ("Equip this card to 1 face-up monster": targets that monster, then link {"from": "targets"}), or tie a Continuous Trap to its target or to the monster it Special Summoned (special_summon {"from": "targets"}, then link {"from": "targets"}). An Equip Spell or a Continuous Trap that works through its monster goes to the GY if it resolves without being linked.
 - {"do": "change_position", "cards", "position"}: change the battle position of the monsters selected to "attack" or "defense", or "switch" for "change its battle position". A face-down monster turns face-up. "face_down" turns a face-up monster to face-down Defense Position ("return it face-down").
 - {"do": "take_control", "cards", "until"}: you take control of the monsters selected (usually {"from": "targets"}): until "end_phase" for "until the End Phase", null for good ("take control of that monster"). It needs a free Monster Zone of yours.
@@ -529,6 +530,7 @@ Selections:
 - {"from": "random", "filter", "min", "count"}: count cards that fit, picked at random by code, or all of them if fewer fit ("Discard 2 random cards from your opponent's hand (or their entire hand, if less than 2)": filter side "opponent", places ["hand"], count 2; "place 1 random card from their hand on top of their Deck": a move of count 1 to deck_top). The effect needs at least min to fit: 1 usually, 0 for "up to" ("banish up to 1 card each from your opponent's hand, field, and GY (the card in the hand is chosen at random)": a random move of min 0, count 1, then choose moves of min 0, max 1).
 - {"from": "their_choice", "filter", "count"}: count of your opponent's cards that fit, picked by your opponent ("make your opponent Tribute 1 monster": a move to graveyard of filter side "opponent", places ["monsters"], count 1); the activation needs that many.
 - {"from": "deck_top", "player": "you" | "opponent", "count": n}: the top n cards of that player's Deck ("See the top 5 cards of your opponent's Deck": a look step on these).
+- {"from": "paid"}: the cards paid as the cost ("those monsters that had Wedge Counters", after a cost that removed them).
 - {"from": "moved"}: the cards the last move or special_summon step of the effect moved or Summoned ("Special Summon 1 "X" from your Extra Deck, its ATK becomes 3300": set_stats on moved).
 - {"from": "event"}: the card the effect's "when" event happened to, without targeting it ("If a non-WATER monster is Summoned: change that Summoned monster to Defense Position").
 - {"from": "all", "filter", "includeSelf"}: every card that fits ("destroy all face-up monsters your opponent controls"); the activation needs at least one. includeSelf true when this card is one of them ("destroy as many monsters you control as possible" on a monster), else false.
