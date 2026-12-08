@@ -272,9 +272,11 @@
   "materials": {
     "summon": "synchro",
     "tuner": null,
+    "tunerFilter": null,
     "nonTuners": {
       "min": 2,
-      "max": null
+      "max": null,
+      "filter": null
     }
   },
   "normalSummon": true

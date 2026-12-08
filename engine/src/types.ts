@@ -81,13 +81,14 @@ export type SummonKind = 'normal' | 'flip' | 'special' | 'fusion' | 'synchro' | 
 
 /**
  * How an Extra Deck monster is Summoned, as data code checks. Synchro: exactly one face-up Tuner (`tuner` names the one
- * it needs, or null for any) and `nonTuners` face-up non-Tuner monsters, whose current Levels add up to this card's
- * Level; they go to the GY. Xyz: `count` face-up monsters of current Level `level`, attached to it as materials.
+ * it needs, `tunerFilter` describes it, as for "1 "Blackwing" Tuner" or "1 EARTH Tuner"; null for any) and `nonTuners`
+ * face-up non-Tuner monsters that fit its `filter` ("non-Tuner DARK monsters"; null for any), whose current Levels add
+ * up to this card's Level; they go to the GY. Xyz: `count` face-up monsters of current Level `level`, attached to it as materials.
  * Fusion: one monster for each of `materials`; an effect Fusion Summons it (the `fusion_summon` step).
  */
 export type Materials =
   | { summon: 'fusion'; materials: FusionMaterial[] }
-  | { summon: 'synchro'; tuner: string | null; nonTuners: { min: number; max: number | null } }
+  | { summon: 'synchro'; tuner: string | null; tunerFilter: CardFilter | null; nonTuners: { min: number; max: number | null; filter: CardFilter | null } }
   | { summon: 'xyz'; level: number; count: number };
 
 /** One Fusion Material: a card name exactly ("Dark Magician"), or a description ("1 Dragon monster"). */

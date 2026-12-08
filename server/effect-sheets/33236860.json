@@ -46,10 +46,28 @@
   ],
   "materials": {
     "summon": "synchro",
-    "tuner": "Blackwing",
+    "tuner": null,
+    "tunerFilter": {
+      "side": "either",
+      "places": [],
+      "kinds": [],
+      "types": [],
+      "races": [],
+      "attributes": [],
+      "named": "Blackwing",
+      "except": null,
+      "extraDeck": null,
+      "faceUp": null,
+      "position": null,
+      "level": null,
+      "atk": null,
+      "def": null,
+      "original": false
+    },
     "nonTuners": {
       "min": 2,
-      "max": null
+      "max": null,
+      "filter": null
     }
   },
   "normalSummon": true

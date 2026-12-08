@@ -225,7 +225,12 @@ const when = z.object({
 
 const materials = z.union([
   z.object({ summon: z.literal('fusion'), materials: z.array(z.union([z.string().min(1), cardFilter])).min(2) }),
-  z.object({ summon: z.literal('synchro'), tuner: z.string().nullable(), nonTuners: z.object({ min: z.number().int().min(1), max: z.number().int().min(1).nullable() }) }),
+  z.object({
+    summon: z.literal('synchro'),
+    tuner: z.string().nullable(),
+    tunerFilter: cardFilter.nullable(),
+    nonTuners: z.object({ min: z.number().int().min(1), max: z.number().int().min(1).nullable(), filter: cardFilter.nullable() }),
+  }),
   z.object({ summon: z.literal('xyz'), level: z.number().int().min(1), count: z.number().int().min(2) }),
 ]) satisfies z.ZodType<Materials>;
 
@@ -413,7 +418,7 @@ List the card's effects in the order they appear in the text. For each:
 - continuous: for a "continuous" effect, a JSON string with what it does as data code applies at all times (see "Continuous effects" below), or null when it doesn't fit that vocabulary exactly (a judge can't apply an always-on effect, so it then does nothing until someone writes it). null for every other kind.
 - script: a JSON string holding the effect as structured data that code runs exactly, with no judge. Write one only when the whole effect, its activation conditions, cost and targets fit the vocabulary below exactly; otherwise null, and a judge applies the text. A script that is almost right is worse than none: code trusts it completely. Only "activation", "ignition", "quick" and "trigger" effects get scripts, and "condition" effects that are Summoning procedures from the hand (see "Summoning procedures" below); others null.
 normalSummon: false when the text says the card "cannot be Normal Summoned/Set" (in any wording), else true.
-materials: a JSON string with an Extra Deck monster's materials as data code checks, else null. A Synchro Monster: {"summon": "synchro", "tuner": null, "nonTuners": {"min": 1, "max": null}} for "1 Tuner + 1 or more non-Tuner monsters"; "tuner" is the Tuner's name when the text names one ("Junk Synchron" + ...), and nonTuners gives how many ("1 or more" is min 1, max null; "2 non-Tuner monsters" is min 2, max 2). An Xyz Monster: {"summon": "xyz", "level": 4, "count": 2} for "2 Level 4 monsters". A Fusion Monster: {"summon": "fusion", "materials": [...]} with one entry per material: the card's exact name as a string for a named one (""Dark Magician" + "Buster Blader"" is ["Dark Magician", "Buster Blader"]; ""Thunder Dragon" + "Thunder Dragon"" names it twice), or a card filter for a described one ("1 Dragon monster": places [], kinds ["monster"], races ["Dragon"]). Normal Monsters (flavour text) have no effects: return an empty list.
+materials: a JSON string with an Extra Deck monster's materials as data code checks, else null. A Synchro Monster: {"summon": "synchro", "tuner": null, "tunerFilter": null, "nonTuners": {"min": 1, "max": null, "filter": null}} for "1 Tuner + 1 or more non-Tuner monsters"; "tuner" is the Tuner's name when the text names one ("Junk Synchron" + ...); "tunerFilter" is a card filter (side "either", places []) when the text describes it ("1 "Blackwing" Tuner": named "Blackwing"; "1 EARTH Tuner": attributes ["EARTH"]), else null; nonTuners gives how many ("1 or more" is min 1, max null; "2 non-Tuner monsters" is min 2, max 2) and their filter when the text describes them ("non-Tuner DARK monsters": attributes ["DARK"]), else null. An Xyz Monster: {"summon": "xyz", "level": 4, "count": 2} for "2 Level 4 monsters". A Fusion Monster: {"summon": "fusion", "materials": [...]} with one entry per material: the card's exact name as a string for a named one (""Dark Magician" + "Buster Blader"" is ["Dark Magician", "Buster Blader"]; ""Thunder Dragon" + "Thunder Dragon"" names it twice), or a card filter for a described one ("1 Dragon monster": places [], kinds ["monster"], races ["Dragon"]). Normal Monsters (flavour text) have no effects: return an empty list.
 
 # Scripts
 

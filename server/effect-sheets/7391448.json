@@ -30,9 +30,29 @@
   "materials": {
     "summon": "synchro",
     "tuner": null,
+    "tunerFilter": {
+      "side": "either",
+      "places": [],
+      "kinds": [],
+      "types": [],
+      "races": [],
+      "attributes": [
+        "EARTH"
+      ],
+      "named": null,
+      "except": null,
+      "extraDeck": null,
+      "faceUp": null,
+      "position": null,
+      "level": null,
+      "atk": null,
+      "def": null,
+      "original": false
+    },
     "nonTuners": {
       "min": 1,
-      "max": null
+      "max": null,
+      "filter": null
     }
   },
   "normalSummon": true

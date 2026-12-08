@@ -68,7 +68,7 @@ function materialsOf(frameType: string, text: string): Materials | null {
   }
   if (frameType.startsWith('synchro')) {
     const m = /^(?:1 Tuner|"([^"]+)") \+ 1\+ non-Tuner monsters?$/.exec(text);
-    return m && { summon: 'synchro', tuner: m[1] ?? null, nonTuners: { min: 1, max: null } };
+    return m && { summon: 'synchro', tuner: m[1] ?? null, tunerFilter: null, nonTuners: { min: 1, max: null, filter: null } };
   }
   const m = new RegExp(String.raw`^${N} Level ${N} monsters$`).exec(text);
   return m && { summon: 'xyz', count: Number(m[1]), level: Number(m[2]) };

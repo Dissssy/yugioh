@@ -387,17 +387,21 @@ function xyzMaterials(state: DuelState, seat: Seat, materials: Extract<Materials
 function synchroMaterials(state: DuelState, seat: Seat, materials: Extract<Materials, { summon: 'synchro' }>, synchro: CardData): string[][] {
   const level = synchro.level!;
   const has = (text: string | null, part: string) => text !== null && text.toLowerCase().includes(part.toLowerCase());
+  // The Tuner the text asks for, by name or archetype ("Junk Synchron", "Blackwing"), for substitutes and onlyForTuner.
+  const tunerText = materials.tuner ?? materials.tunerFilter?.named ?? null;
   const usable = (id: string) =>
     synchroMaterialRules(state, id).every(
-      (r) => !r.never && (!r.onlyFor || identityFits(synchro, r.onlyFor)) && (r.onlyForTuner === null || has(materials.tuner, r.onlyForTuner)),
+      (r) => !r.never && (!r.onlyFor || identityFits(synchro, r.onlyFor)) && (r.onlyForTuner === null || has(tunerText, r.onlyForTuner)),
     );
   const faceUp = ownMonsters(state, seat).filter((m) => m.faceUp && levelNow(state, m.id) !== null && usable(m.id));
   const isTuner = (id: string) => /\bTuner\b/.test(cardOf(state, id).type);
   const levelOf = (id: string) => levelNow(state, id)!;
-  const named = (id: string) =>
-    materials.tuner === null || nameOf(state, id) === materials.tuner || synchroMaterialRules(state, id).some((r) => r.substitutes !== null && has(materials.tuner, r.substitutes));
+  const asked = (id: string) =>
+    (materials.tuner === null || nameOf(state, id) === materials.tuner) && (materials.tunerFilter === null || fits(state, id, materials.tunerFilter, seat));
+  const named = (id: string) => asked(id) || synchroMaterialRules(state, id).some((r) => r.substitutes !== null && has(tunerText, r.substitutes));
   const tuners = faceUp.filter((m) => isTuner(m.id) && named(m.id));
-  const others = faceUp.filter((m) => !isTuner(m.id)).map((m) => m.id);
+  const { filter } = materials.nonTuners;
+  const others = faceUp.filter((m) => !isTuner(m.id) && (filter === null || fits(state, m.id, filter, seat))).map((m) => m.id);
   const { min, max } = materials.nonTuners;
   const sets: string[][] = [];
   for (const tuner of tuners) {

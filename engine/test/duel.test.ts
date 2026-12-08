@@ -267,8 +267,8 @@ const sheets: Record<number, EffectSheet> = {
     ),
     materials: { summon: 'xyz', level: 2, count: 2 },
   },
-  7: { ...sheet(7), materials: { summon: 'synchro', tuner: 'Junk Synchron', nonTuners: { min: 1, max: null } } },
-  15: { ...sheet(15), materials: { summon: 'synchro', tuner: null, nonTuners: { min: 1, max: null } } },
+  7: { ...sheet(7), materials: { summon: 'synchro', tuner: 'Junk Synchron', tunerFilter: null, nonTuners: { min: 1, max: null, filter: null } } },
+  15: { ...sheet(15), materials: { summon: 'synchro', tuner: null, tunerFilter: null, nonTuners: { min: 1, max: null, filter: null } } },
   17: {
     ...sheet(
       17,
@@ -561,6 +561,14 @@ describe('Synchro Summons', () => {
     // Tune Warrior isn't Junk Synchron; Junk Synchron with Tune Warrior is two Tuners.
     expect(synchro(t, 'ax0')).toMatchObject({ options: [{ materials: ['a2', 'a1'] }] });
     expect(synchro(t, 'ax1')).toBeUndefined();
+  });
+
+  it('needs a Tuner and non-Tuners that fit the filters the text describes ("1 "Blackwing" Tuner", "non-Tuner DARK monsters")', () => {
+    const t = board([16, 13, 19, 14]);
+    // Both Tuners are Level 3 and both non-Tuners Level 2, but only Junk Synchron and Speed Warrior fit.
+    const materials = { summon: 'synchro' as const, tuner: null, tunerFilter: filter({ places: [], named: 'Junk' }), nonTuners: { min: 1, max: null, filter: filter({ places: [], named: 'Speed' }) } };
+    t.state = { ...t.state, sheets: { ...t.state.sheets, 7: { ...t.state.sheets[7]!, materials } } };
+    expect(synchro(t, 'ax0')).toMatchObject({ options: [{ materials: ['a1', 'a3'] }] });
   });
 
   it('sends the materials to the GY and puts the monster where the player chose, without using the Normal Summon', () => {

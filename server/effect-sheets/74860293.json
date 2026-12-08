@@ -75,9 +75,11 @@
   "materials": {
     "summon": "synchro",
     "tuner": "Junk Synchron",
+    "tunerFilter": null,
     "nonTuners": {
       "min": 1,
-      "max": null
+      "max": null,
+      "filter": null
     }
   },
   "normalSummon": true
