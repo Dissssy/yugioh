@@ -174,7 +174,7 @@ Each step is a working product on its own.
 4. **The pre-duel stage** (built). The `preparing` status, the duel's copy of each deck, Side Deck swaps, guests building,
    Ready, and the Premade only switch.
 5. **Search terms**, filters and the help menu (built).
-6. **Later, not in this plan:** best of 3 with siding between games, draft mode, and the challenge list and
+6. **Later, not in this plan:** best of 3 with siding between games (since built: docs/matches.md), draft mode, and the challenge list and
    notifications.
 
 ## Decisions

@@ -9,7 +9,7 @@ export function newsOf(before: DuelSummary | undefined, after: DuelSummary): str
   const them = after.yourSeat === 0 ? 1 : 0;
   const opponent = after.players[them]?.name ?? 'Your opponent';
   if (!before && after.rematchOf !== null && after.status === 'preparing' && after.players[them]?.ready && !after.players[after.yourSeat]?.ready)
-    return `${opponent} wants a rematch.`;
+    return after.match && after.match.game > 1 ? `${opponent} is ready for game ${after.match.game}.` : `${opponent} wants a rematch.`;
   if (before?.status === 'waiting' && after.status === 'preparing') return `${opponent} accepted your challenge. Choose your deck.`;
   if (before?.status === 'preparing' && after.status === 'active') return `Your duel against ${opponent} has started.`;
   if (after.yourMove !== null && after.yourMove !== before?.yourMove) {

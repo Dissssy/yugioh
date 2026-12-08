@@ -51,7 +51,7 @@ const [owner] = await db
 const out = join(import.meta.dirname, '../eval-runs/self-play');
 await mkdir(out, { recursive: true });
 for (let n = 0; n < Number(count); n++) {
-  const id = await duels.create(owner!.id, 'ai:a', 'Claude A', NO_BANLIST, true, null);
+  const id = await duels.create(owner!.id, 'ai:a', 'Claude A', NO_BANLIST, true, false, null);
   await duels.join(id, async () => ({ key: 'ai:b', name: 'Claude B' }));
   for (const [key, deck] of [['ai:a', pair[n % 2]!], ['ai:b', pair[(n + 1) % 2]!]] as const) {
     const copy = (await deckForDuel(db, deck, null))!;
