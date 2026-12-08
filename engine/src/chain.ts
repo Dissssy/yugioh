@@ -112,6 +112,8 @@ export type Next =
 
 export function nextStep(state: DuelState): Next | null {
   if (state.result) return null;
+  // Spirit Reaper destroys itself by its own effect as soon as the effect that targeted it has resolved.
+  if (state.doomed.length > 0) return { kind: 'events', events: state.doomed.map((id) => ({ type: 'destroyed', cards: [id], by: locate(state, id)!.seat })) };
   const step = state.step;
   switch (step.at) {
     // Deciding who goes first waits on the players' own picks; nothing happens by itself.

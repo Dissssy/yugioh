@@ -41,7 +41,9 @@
       "targets": null,
       "when": null,
       "script": null,
-      "continuous": null,
+      "continuous": {
+        "apply": "destroyed_after_targeted"
+      },
       "status": "unverified"
     },
     {

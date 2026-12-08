@@ -89,6 +89,7 @@ function initialState(start: Extract<DuelEvent, { type: 'duelStarted' }>): DuelS
     step: { at: 'rps', picks: [null, null], last: null },
     happened: [],
     resolvedLinks: 0,
+    doomed: [],
     attack: null,
     usedThisTurn: [],
     rulings: [],
@@ -454,6 +455,7 @@ function fold(state: DuelState, event: DuelEvent): DuelState {
         return;
       }
       case 'destroyed':
+        s.doomed = s.doomed.filter((id) => !event.cards.includes(id));
         for (const id of event.cards) {
           const at = locate(s, id);
           if (!at || (at.zone !== 'monsters' && at.zone !== 'spellTraps')) continue;
@@ -575,6 +577,8 @@ function fold(state: DuelState, event: DuelEvent): DuelState {
         if (at?.zone === 'spellTraps' && link.setAgain && !link.negated) {
           Object.assign(s.players[at.seat].spellTraps[at.index]!, { faceUp: false, placedTurn: s.turn, activatedTurn: null });
         } else if (at?.zone === 'spellTraps' && (link.negated || (leaves.includes(card.race) && !remains) || unlinked)) sendToGraveyard(s, link.card);
+        // Spirit Reaper: a face-up monster the effect targeted destroys itself once it has resolved.
+        if (!link.negated) s.doomed = link.targets.filter((id) => destroysAfterTargeted(s, id));
         s.resolvedLinks++;
         // Once the whole chain has resolved, triggers from what happened during it go on a new one.
         if (s.chain.length === 0 && s.step.at === 'resolve') s.step = { at: 'triggers', cause: null, then: s.step.then, handled: [], passed: [] };
@@ -688,6 +692,15 @@ function removeFromPlay(state: DuelState, id: string, leaves = true): boolean {
   if (at.zone === 'materials') take(p.monsters[at.index]!.materials, id);
   else take(p[at.zone], id);
   return false;
+}
+
+/** Whether this card is a face-up monster, its effects not negated, that is destroyed after an effect targeting it resolves. */
+function destroysAfterTargeted(state: DuelState, id: string): boolean {
+  const at = locate(state, id);
+  if (at?.zone !== 'monsters') return false;
+  const card = state.players[at.seat].monsters[at.index]!;
+  const effects = state.sheets[state.instances[id]!.code]?.effects ?? [];
+  return card.faceUp && !card.effectsNegated && effects.some((e) => e.continuous?.apply === 'destroyed_after_targeted');
 }
 
 /** The Spells and Traps on the field linked to this monster. */

@@ -438,6 +438,8 @@ export type Forbidden = (typeof FORBIDDEN)[number];
  * - `attack_cost`: this card can attack only by paying `lp` of its controller's LP each time (Dark Elf).
  * - `lure`: the controller's opponent's monsters can attack only the monsters this applies to, and not directly
  *   (Ring of Magnetism: "linked").
+ * - `destroyed_after_targeted`: after a card effect that targets this face-up card resolves, this card is destroyed
+ *   if it is still face-up on the field (Spirit Reaper).
  * - `mark_attackers`: a monster that fits `filter` and attacks this card is marked once the battle is fought.
  *   `no_attack`: it can't attack on its controller's next turn (Electric Lizard). `destroy`: it is destroyed in the End
  *   Phase of its controller's `turns`th turn after the attack (Steel Scorpion).
@@ -495,7 +497,8 @@ export type Continuous =
   | { apply: 'win_with_hand'; names: string[] }
   | { apply: 'attack_cost'; lp: number }
   | { apply: 'lure'; to: 'self' | 'linked' }
-  | { apply: 'mark_attackers'; filter: CardFilter; mark: AttackerMark; turns: number };
+  | { apply: 'mark_attackers'; filter: CardFilter; mark: AttackerMark; turns: number }
+  | { apply: 'destroyed_after_targeted' };
 
 export type AttackerMark = 'no_attack' | 'destroy';
 
@@ -862,6 +865,8 @@ export interface DuelState {
   happened: Happening[];
   /** Chain links resolved so far in the duel, the `group` of new happenings. */
   resolvedLinks: number;
+  /** Monsters the link that just resolved targeted that destroy themselves now (`destroyed_after_targeted`). */
+  doomed: string[];
   /** The attack being made, from its declaration until damage is done. */
   /**
    * `replaced`: for each monster that would be destroyed in this battle, the materials detached instead (empty: none).

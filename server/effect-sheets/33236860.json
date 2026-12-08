@@ -40,7 +40,43 @@
       "targets": null,
       "when": null,
       "script": null,
-      "continuous": null,
+      "continuous": {
+        "apply": "restrict",
+        "to": {
+          "side": "you",
+          "places": [
+            "monsters"
+          ],
+          "kinds": [
+            "monster"
+          ],
+          "types": [],
+          "races": [],
+          "attributes": [],
+          "named": "Blackwing",
+          "except": null,
+          "extraDeck": null,
+          "faceUp": true,
+          "position": null,
+          "level": null,
+          "atk": null,
+          "def": null,
+          "original": false
+        },
+        "others": false,
+        "cannot": [
+          "be_destroyed_by_battle"
+        ],
+        "by": null,
+        "compare": null,
+        "once": true,
+        "while": [
+          {
+            "if": "turn",
+            "whose": "opponent"
+          }
+        ]
+      },
       "status": "unverified"
     }
   ],

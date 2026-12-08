@@ -347,6 +347,21 @@ describe('responding to a summon', () => {
     expect([yourMove(t.state, 0), yourMove(t.state, 1)]).toEqual(['turn', null]);
   });
 
+  it('destroys a face-up monster once an effect that targeted it resolves (Spirit Reaper)', () => {
+    const events = stacked(pad([2, 2, 2, 2, 2, 1]), pad([3, 2, 2, 2, 2, 2]));
+    const start = events[0] as Extract<DuelEvent, { type: 'duelStarted' }>;
+    events[0] = { ...start, sheets: { ...start.sheets, 1: sheet(1, effect({ kind: 'continuous', continuous: { apply: 'destroyed_after_targeted' } })) } };
+    const t = new Table(events);
+    t.endTurn(0);
+    t.play(1, { type: 'setSpellTrap', card: 'b0', zone: 0 }).endTurn(1);
+    t.play(0, { type: 'normalSummon', card: 'a5', tributes: [], zone: 0 });
+    t.play(1, { type: 'activate', card: 'b0', effect: 0, zone: null });
+    // The effect leaves it alone, but having resolved, it destroys itself, by its own effect.
+    t.resolve({ type: 'targeted', cards: ['a5'] });
+    expect(t.state.players[0].graveyard).toEqual(['a5']);
+    expect(t.events).toContainEqual({ type: 'destroyed', cards: ['a5'], by: 0 });
+  });
+
   it("isn't offered for a monster its condition doesn't cover, and the duel moves on by itself", () => {
     const t = setup(2);
     expect(t.state.step).toEqual({ at: 'open' });

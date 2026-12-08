@@ -211,6 +211,7 @@ const continuous = z.union([
   z.object({ apply: z.literal('attack_cost'), lp: z.number().int().min(1) }),
   z.object({ apply: z.literal('lure'), to: z.enum(['self', 'linked']) }),
   z.object({ apply: z.literal('mark_attackers'), filter: cardFilter, mark: z.enum(['no_attack', 'destroy']), turns: z.number().int().min(1) }),
+  z.object({ apply: z.literal('destroyed_after_targeted') }),
 ]) satisfies z.ZodType<Continuous>;
 
 const when = z.object({
@@ -468,6 +469,8 @@ materials: a JSON string with an Extra Deck monster's materials as data code che
 {"apply": "lure", "to": "self" | "linked"}: "all the monsters on your opponent's side of the field can only attack the monster equipped with this card, if they attack" (to "linked"): your opponent's monsters can attack only that monster, and not directly.
 
 {"apply": "mark_attackers", "filter", "mark", "turns"}: a monster that fits filter and attacks this card is marked once the battle is fought. mark "no_attack": "A non Zombie-Type monster attacking this card cannot attack on its following turn" (filter: every other race, turns 1). mark "destroy": "A non Machine-Type monster attacking this card will be destroyed at the End Phase of your opponent's 2nd turn after the attack" (turns 2: the attacker's controller's turns).
+
+{"apply": "destroyed_after_targeted"}: "After resolving a card effect that targets this face-up card, destroy this card" (Spirit Reaper): code destroys it once such an effect resolves, if it is still face-up.
 
 {"apply": "self_destruct", "opponentTurns": n}: "this card remains on the field, but destroy it during the End Phase of your opponent's nth turn" (a Normal Spell/Trap with this stays on the field after it resolves).
 
