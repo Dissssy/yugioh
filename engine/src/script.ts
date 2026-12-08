@@ -2,7 +2,7 @@
 // Code decides these exactly, so an activation a script rules out is never offered.
 
 import { cardOf, summonPlan } from './rules.ts';
-import { levelNow, nameOf, restricted, statsOf } from './continuous.ts';
+import { levelNow, nameOf, restricted, specialSummonLocked, statsOf } from './continuous.ts';
 import { fusionMonsters } from './fusion.ts';
 import { levelOf, locate, monsterZonesFor, other, summonMatches, summonName } from './state.ts';
 import type { CardData, CardFilter, Condition, DuelState, Grant, Happening, Range, Restriction, Script, Seat, Selection, Step } from './types.ts';
@@ -80,12 +80,14 @@ export function fits(state: DuelState, id: string, filter: CardFilter, seat: Sea
 }
 
 /**
- * Whether an effect stopped `seat` Special Summoning this card this turn (Silent Angler's "you cannot Special Summon
- * monsters from your hand"). A Token (`id` null) is stopped only by a ban on every monster.
+ * Whether an effect stops `seat` Special Summoning this card: one that forbade it this turn (Silent Angler's "you cannot
+ * Special Summon monsters from your hand") or a lock in force (Vanity's Fiend). A Token (`id` null) is stopped only by a
+ * ban on every monster.
  */
 export function specialSummonForbidden(state: DuelState, seat: Seat, id: string | null): boolean {
-  return state.forbidden.some(
-    (f) => f.player === seat && f.what === 'special_summon' && f.turn === state.turn && (f.filter === null || (id !== null && fits(state, id, f.filter, seat))),
+  return (
+    specialSummonLocked(state, seat, id) ||
+    state.forbidden.some((f) => f.player === seat && f.what === 'special_summon' && f.turn === state.turn && (f.filter === null || (id !== null && fits(state, id, f.filter, seat))))
   );
 }
 
@@ -104,7 +106,7 @@ function mustBeProperlySummoned(state: DuelState, id: string): boolean {
 export function specialSummonProblem(state: DuelState, seat: Seat, id: string): string | null {
   const card = state.cards[state.instances[id]!.code]!;
   if (state.sheets[card.code]?.effects.some((e) => e.continuous?.apply === 'cannot_special_summon')) return `${card.name} cannot be Special Summoned.`;
-  if (specialSummonForbidden(state, seat, id)) return `An effect stops you Special Summoning ${card.name} this turn.`;
+  if (specialSummonForbidden(state, seat, id)) return `An effect stops you Special Summoning ${card.name}.`;
   // From the Extra Deck, an effect that says so may Special Summon it directly (Trishula, Zero Dragon of the Ice Barrier).
   if (mustBeProperlySummoned(state, id) && !state.properlySummoned.includes(id) && locate(state, id)?.zone !== 'extra') {
     return `${card.name} must first be ${card.extraDeck ? `${card.type.startsWith('XYZ') ? 'Xyz' : card.type.startsWith('Fusion') ? 'Fusion' : 'Synchro'} Summoned` : 'Special Summoned by its own procedure'} before an effect can Special Summon it.`;

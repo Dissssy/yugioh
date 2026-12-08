@@ -1899,7 +1899,7 @@ export function buildBoard(c: EvalCase, data: Record<number, CardData>, sheets: 
     const to = how === 'gy' ? 'graveyard' : how === 'banished' ? 'banished' : 'hand';
     events.push({ type: 'moved', card: id, owner: seat, from: 'deck', to });
     if (how === 'monsters' || how === 'defense') {
-      events.push({ type: 'specialSummoned', player: seat, card: id, zone: zones[seat]![0]++, position: how === 'monsters' ? 'attack' : 'defense' });
+      events.push({ type: 'specialSummoned', player: seat, card: id, zone: zones[seat]![0]++, position: how === 'monsters' ? 'attack' : 'defense', faceDown: false });
     } else if (how === 'setMonsters') {
       events.push({ type: 'monsterSet', player: seat, card: id, zone: zones[seat]![0]++ });
     } else if (how === 'set') {

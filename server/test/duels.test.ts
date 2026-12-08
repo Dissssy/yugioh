@@ -36,6 +36,8 @@ describe('card data', () => {
       ['Structure Deck: Freezing Chains', 41, 5],
       ['Starter Deck: Yugi (2002)', 50, 0],
       ['Starter Deck: Kaiba (2002)', 50, 0],
+      ['Edison: Blackwing', 40, 15],
+      ['Edison: Vayu Turbo', 40, 15],
     ]);
     const { body: xyz } = await admin.json<DeckDetail>(`${h.baseUrl}/api/decks/${decks[1]!.id}`);
     expect(xyz.main[0]!.name).toBe('Spirit of the Harp');

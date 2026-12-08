@@ -372,6 +372,18 @@ describe('responding to a summon', () => {
     expect(specialSummonProblem(t.state, 0, 'a4')).toBeNull();
   });
 
+  it('stops both players Special Summoning while a lock on it is face-up', () => {
+    const events = stacked(pad([2, 2, 2, 2, 2, 1]), pad([3, 2, 2, 2, 2, 2]));
+    const start = events[0] as Extract<DuelEvent, { type: 'duelStarted' }>;
+    const lock = { apply: 'lock', player: 'both', cannot: 'special_summon', filter: null, perTurn: null, setFirst: false, while: [] } as const;
+    events[0] = { ...start, sheets: { ...start.sheets, 1: sheet(1, effect({ kind: 'continuous', continuous: lock })) } };
+    const t = new Table(events);
+    expect(specialSummonProblem(t.state, 0, 'a4')).toBeNull();
+    t.push({ type: 'specialSummoned', player: 0, card: 'a5', zone: 0, position: 'attack', faceDown: false });
+    expect(specialSummonProblem(t.state, 0, 'a4')).toBe('An effect stops you Special Summoning Weak Knight.');
+    expect(specialSummonProblem(t.state, 1, 'b4')).toMatch(/stops you Special Summoning/);
+  });
+
   it("isn't offered for a monster its condition doesn't cover, and the duel moves on by itself", () => {
     const t = setup(2);
     expect(t.state.step).toEqual({ at: 'open' });
@@ -574,7 +586,7 @@ describe('triggers', () => {
       const t = new Table(stacked(pad([9, 10, 12, 2, 2, 2]), pad([2, 2, 2, 2, 2, 2])));
       t.play(0, { type: 'setSpellTrap', card: 'a0', zone: 0 }).endTurn(0).endTurn(1).play(0, { type: 'pass' });
       t.play(0, { type: 'activate', card: 'a1', effect: 0, zone: 1 }).play(0, { type: 'activate', card: 'a0', effect: 0, zone: null });
-      const summon: DuelEvent = { type: 'specialSummoned', player: 0, card: 'a2', zone: 0, position: 'attack' };
+      const summon: DuelEvent = { type: 'specialSummoned', player: 0, card: 'a2', zone: 0, position: 'attack', faceDown: false };
       // The last link resolves first.
       if (summonIn === 'first') t.resolve(summon).resolve();
       else t.resolve().resolve(summon);

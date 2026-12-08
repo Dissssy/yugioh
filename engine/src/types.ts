@@ -248,7 +248,8 @@ export type Step =
   | { do: 'destroy'; cards: Selection }
   | { do: 'move'; cards: Selection; to: Destination }
   /** `choice`: the activating player picks Attack or Defense Position. `banishWhenLeaves`: "but banish it when it leaves the field". */
-  | { do: 'special_summon'; cards: Selection; position: Position | 'choice'; banishWhenLeaves: boolean }
+  /** `face_down`: in face-down Defense Position ("Special Summon ... in face-down Defense Position"). */
+  | { do: 'special_summon'; cards: Selection; position: Position | 'choice' | 'face_down'; banishWhenLeaves: boolean }
   /**
    * The activating player looks at the top `count` cards of their Deck and puts each back on the top (in the same
    * order), or on the bottom if `bottom` allows (Dark Tinker).
@@ -463,7 +464,7 @@ export type Continuous =
   | {
       apply: 'lock';
       player: 'you' | 'opponent' | 'both';
-      cannot: 'activate' | 'tribute_summon';
+      cannot: 'activate' | 'tribute_summon' | 'special_summon';
       filter: CardFilter | null;
       perTurn: number | null;
       setFirst: boolean;
@@ -966,7 +967,7 @@ export type Destination = (typeof DESTINATIONS)[number];
 export type Op =
   | { op: 'move'; card: string; to: Destination }
   /** `zone`: the empty Main Monster Zone the controller chose (see `askZone` on the server). */
-  | { op: 'special_summon'; card: string; controller: Seat; position: Position; zone: number; banish_when_leaves: boolean }
+  | { op: 'special_summon'; card: string; controller: Seat; position: Position; face_down: boolean; zone: number; banish_when_leaves: boolean }
   | { op: 'destroy'; cards: string[] }
   | { op: 'change_lp'; player: Seat; amount: number; kind: 'damage' | 'cost' | 'gain' }
   | { op: 'modify_stats'; card: string; atk: number; def: number; atk_set: number | null; def_set: number | null; level_delta: number; level_set: number | null; until: Until }
@@ -1198,7 +1199,8 @@ export type DuelEvent =
   | { type: 'revealed'; player: Seat; cards: string[] }
   | { type: 'moved'; card: string; owner: Seat; from: Place; to: Destination }
   | { type: 'deckShuffled'; player: Seat; order: string[] }
-  | { type: 'specialSummoned'; player: Seat; card: string; zone: number; position: Position }
+  /** `faceDown`: in face-down Defense Position, so only its controller learns which card it is. */
+  | { type: 'specialSummoned'; player: Seat; card: string; zone: number; position: Position; faceDown: boolean }
   /** The monster just Special Summoned is banished when it leaves the field. */
   | { type: 'banishWhenLeaves'; card: string }
   /** A Fusion, Synchro or Xyz Summon from the Extra Deck. Fusion and Synchro materials go to the GY; Xyz materials are attached to it. */
@@ -1351,6 +1353,7 @@ export type LogEvent =
           | 'rpsPicked'
           | 'monsterSet'
           | 'spellTrapSet'
+          | 'specialSummoned'
           | 'attackDeclared'
           | 'judged'
           | 'moved'
@@ -1375,6 +1378,8 @@ export type LogEvent =
   /** The appeal model's look at an escalated question; only the asker's log has it. */
   | { type: 'escalated'; asked: number; outcome: EscalationRecord['outcome']; explanation: string }
   | { type: 'monsterSet' | 'spellTrapSet'; player: Seat; card: string | null; zone: number }
+  /** A monster Special Summoned face-down has no ID for the opponent. */
+  | (Omit<Extract<DuelEvent, { type: 'specialSummoned' }>, 'card'> & { card: string | null })
   | (Omit<Extract<DuelEvent, { type: 'moved' }>, 'card'> & { card: string | null })
   /** A target the viewer can't see (a Set card) is null. */
   | { type: 'targeted'; cards: (string | null)[] }

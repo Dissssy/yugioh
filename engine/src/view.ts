@@ -294,6 +294,8 @@ function visibleEvent(before: DuelState, state: DuelState, event: DuelEvent, sig
     case 'monsterSet':
     case 'spellTrapSet':
       return knows(sight, event.player) ? event : { ...event, card: null };
+    case 'specialSummoned':
+      return event.faceDown && !knows(sight, event.player) ? { ...event, card: null } : event;
     case 'looked':
       return { type: 'looked', player: event.player, cards: knows(sight, event.player) ? event.cards : null, count: event.cards.length };
     case 'attackDeclared': {
@@ -377,7 +379,9 @@ function describe(state: DuelState, event: LogEvent): string | null {
       return `${event.card ? name(event.card) : `${who(event.owner)}'s card`} from the ${from} ${to}`;
     }
     case 'specialSummoned':
-      return `${who(event.player)} Special Summoned ${name(event.card)} in ${event.position} position`;
+      return event.faceDown
+        ? `${who(event.player)} Special Summoned ${event.card ? name(event.card) : 'a monster'} in face-down defense position`
+        : `${who(event.player)} Special Summoned ${event.card ? name(event.card) : 'a monster'} in ${event.position} position`;
     case 'extraSummoned':
       return `${who(event.player)} ${summonName[event.how]} Summoned ${name(event.card)} in ${event.position} position, using ${names(event.materials)}`;
     case 'destroyed':

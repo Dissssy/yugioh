@@ -179,7 +179,7 @@ describe('scripted triggers', () => {
   it("makes Copycat's ATK and DEF the target's original ones, and Magna Drago gain 200 ATK", async () => {
     const { ids, state } = await setUp();
     // Copycat is Summoned by an effect; its trigger targets Zubaba Knight.
-    let s = evolve(state(), { type: 'specialSummoned', player: 0, card: ids.copycat, zone: 0, position: 'attack' });
+    let s = evolve(state(), { type: 'specialSummoned', player: 0, card: ids.copycat, zone: 0, position: 'attack', faceDown: false });
     s = evolve(s, { type: 'checkpoint', cause: null, then: { do: 'open' } });
     s = evolve(s, { type: 'effectActivated', player: 0, card: ids.copycat, effect: 0, zone: null, cause: s.happened[0]! });
     s = await runLink(s);

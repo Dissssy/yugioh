@@ -535,7 +535,7 @@ describe('a Summoning procedure', () => {
       { type: 'turnStarted', player: 1, turn: 1 },
       { type: 'phaseChanged', phase: 'main1' },
       // Medium (Level 7) arrives on an earlier turn: Prior can't be used the turn a Level 5+ was Special Summoned.
-      { type: 'specialSummoned', player: 1, card: medium, zone: 0, position: 'attack' },
+      { type: 'specialSummoned', player: 1, card: medium, zone: 0, position: 'attack', faceDown: false },
       { type: 'turnStarted', player: 0, turn: 2 },
       { type: 'turnStarted', player: 1, turn: 3 },
       { type: 'phaseChanged', phase: 'main1' },

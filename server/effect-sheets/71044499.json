@@ -1,0 +1,24 @@
+{
+  "code": 71044499,
+  "textHash": "cb1c4ff1b886e2c42d4f730f56d3794dae15d936edf2119828f0ba656941c4ec",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Normal Spell during your Main Phase, targeting 1 face-down monster on the field",
+      "cost": "",
+      "effect": "Destroy that target, and if you do, banish it, then, if it was a Flip monster, each player reveals their Main Deck, then banishes all cards from it with that monster's name.",
+      "targets": "1 face-down monster on the field",
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

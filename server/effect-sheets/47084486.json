@@ -1,0 +1,49 @@
+{
+  "code": 47084486,
+  "textHash": "99fe14beeac1b375f48aa24698f743d4faa701a3d8a0d1a31eba95662c2b0dbf",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "continuous",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Always",
+      "cost": "",
+      "effect": "Cannot be Special Summoned.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": {
+        "apply": "cannot_special_summon"
+      },
+      "status": "unverified"
+    },
+    {
+      "kind": "continuous",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is face-up on the field",
+      "cost": "",
+      "effect": "Neither player can Special Summon monsters.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": {
+        "apply": "lock",
+        "player": "both",
+        "cannot": "special_summon",
+        "filter": null,
+        "perTurn": null,
+        "setFirst": false,
+        "while": []
+      },
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

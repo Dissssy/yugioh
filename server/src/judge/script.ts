@@ -295,12 +295,14 @@ export async function runScript(call: JudgeCall, deps: Pick<JudgeDeps, 'ask' | '
         const cards = await select(step.cards, 'Special Summon', free, (id) => !specialSummonProblem(state, seat, id));
         for (const id of cards.slice(0, free)) {
           const position =
-            step.position !== 'choice'
+            step.position === 'face_down'
+              ? 'defense'
+              : step.position !== 'choice'
               ? step.position
               : (await ask({ prompt: `${name}: Special Summon it in which position?`, cards: [], choices: ['Attack Position', 'Defense Position'], min: 1, max: 1 }))[0] === 'Defense Position'
                 ? 'defense'
                 : 'attack';
-          const placed = await placeInto(state, { op: 'special_summon', card: id, controller: seat, position, banish_when_leaves: step.banishWhenLeaves }, { player: seat, source: self, stage, random: deps.random }, deps.ask);
+          const placed = await placeInto(state, { op: 'special_summon', card: id, controller: seat, position, face_down: step.position === 'face_down', banish_when_leaves: step.banishWhenLeaves }, { player: seat, source: self, stage, random: deps.random }, deps.ask);
           if (!placed.ok) throw new Refused(`special_summon was refused: ${placed.error}`);
           if (placed.picks) transcript.push({ question: 'Monster Zone', picks: placed.picks });
           apply(placed.op);

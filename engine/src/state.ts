@@ -439,7 +439,7 @@ function fold(state: DuelState, event: DuelEvent): DuelState {
         return;
       case 'specialSummoned': {
         removeFromPlay(s, event.card);
-        s.players[event.player].monsters[event.zone] = { ...fieldCard(event.card, s.turn, true), position: event.position };
+        s.players[event.player].monsters[event.zone] = { ...fieldCard(event.card, s.turn, !event.faceDown), position: event.position };
         summoned(s, event.card, event.player, 'special', group);
         return;
       }

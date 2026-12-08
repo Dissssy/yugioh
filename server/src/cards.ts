@@ -85,12 +85,12 @@ const printedIn = (names: string[]) => sql`exists (select 1 from jsonb_array_ele
 export async function poolCardIds(db: Db): Promise<number[]> {
   const printed = await db.select({ id: cards.id }).from(cards).where(printedIn(await poolSetNames()));
   const byYear = await db.select().from(cards).where(printedIn(await setNamesThrough()));
-  const premade = await db.select({ main: decks.main, extra: decks.extra }).from(decks).where(sql`${decks.slug} is not null`);
+  const premade = await db.select({ main: decks.main, extra: decks.extra, side: decks.side }).from(decks).where(sql`${decks.slug} is not null`);
   return [
     ...new Set([
       ...printed.map((r) => r.id),
       ...byYear.filter(isFreeCard).map((r) => r.id),
-      ...premade.flatMap((d) => [...d.main, ...d.extra]),
+      ...premade.flatMap((d) => [...d.main, ...d.extra, ...d.side]),
     ]),
   ];
 }
