@@ -144,6 +144,16 @@ export interface DuelPlayer {
   ready: boolean;
 }
 
+/**
+ * How often each card is played: of the decks that started a duel between two people (Claude's duels left out), how
+ * many had the card in their Main or Extra Deck. A deck counts once per duel it started, however many copies it holds.
+ */
+export interface CardUsage {
+  decks: number;
+  /** Card code to the number of those decks that held it. Cards in none are left out. */
+  cards: Record<number, number>;
+}
+
 /** A player's copy of a deck for one duel. Changing it changes no saved deck. */
 export interface DuelDeck extends DeckList {
   name: string;

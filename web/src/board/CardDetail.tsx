@@ -1,6 +1,7 @@
 import type { CardData } from '@yugioh/engine';
 import { CardImage, TextFace, TokenFace } from './Card.tsx';
 import type { Stats } from './CardTooltip.tsx';
+import { useCardUsage } from '../api.ts';
 
 /** The full card: big image (drawn as text when `image` is false), stats and text. `stats` are its ATK, DEF and Level on the field now, shown when an effect changed them. */
 export function CardDetail({ card, stats = null, image = true }: { card: CardData; stats?: Stats | null; image?: boolean }) {
@@ -41,8 +42,23 @@ export function CardDetail({ card, stats = null, image = true }: { card: CardDat
               ATK {card.atk ?? '?'} / DEF {card.def ?? '?'}
             </p>
           ))}
+        {card.type !== 'Token' && <Usage code={card.code} />}
       </div>
       <p className="card-text">{card.text}</p>
     </div>
+  );
+}
+
+/** "Used in 12% of decks": how many of the decks that started duels held this card. Shown once any deck has. */
+function Usage({ code }: { code: number }) {
+  const usage = useCardUsage().data;
+  if (!usage || usage.decks === 0) return null;
+  const held = usage.cards[code] ?? 0;
+  const percent = (held / usage.decks) * 100;
+  const shown = held > 0 && percent < 1 ? '<1' : String(Math.round(percent));
+  return (
+    <p className="muted small card-usage" title="Decks that started a duel between two players, counted once per duel">
+      Used in {shown}% of decks ({held} of {usage.decks})
+    </p>
   );
 }

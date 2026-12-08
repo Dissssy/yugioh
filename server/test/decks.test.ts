@@ -1,9 +1,9 @@
 import { get } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addBlocker, deckProblems, isSideSwap, matchesTerms, NO_BANLIST, parseQuery, parseYdk, setTerm, termValue, toYdk, type BanlistDetail, type BanlistSummary, type CatalogCard, type DeckDetail, type DeckList, type DeckSave, type DeckSummary, type DuelDeck, type DuelSummary, type RuleCard } from '@yugioh/shared';
+import { addBlocker, deckProblems, isSideSwap, matchesTerms, NO_BANLIST, parseQuery, parseYdk, setTerm, termValue, toYdk, type BanlistDetail, type BanlistSummary, type CardUsage, type CatalogCard, type DeckDetail, type DeckList, type DeckSave, type DeckSummary, type DuelDeck, type DuelSummary, type RuleCard } from '@yugioh/shared';
 import { eq } from 'drizzle-orm';
 import { syncCards, toCardData } from '../src/cards.ts';
-import { users } from '../src/db/schema.ts';
+import { matches, users } from '../src/db/schema.ts';
 import { ADMIN_EMAIL, Browser, startHarness, type Harness } from './harness.ts';
 
 describe('deck rules', () => {
@@ -292,5 +292,29 @@ describe('banlists', () => {
     expect((await ready(yugiDeck.id)).status).toBe(422);
     expect((await ready(premade[0]!.id)).status).toBe(422);
     expect((await ready(premade[1]!.id)).status).toBe(200);
+  });
+});
+
+describe('card usage', () => {
+  it('counts the decks that started duels between people, each card once per deck', async () => {
+    await player('admin', 'Ethan');
+    const [admin] = await h.db.select().from(users).where(eq(users.auth0Sub, 'admin'));
+    const usage = async () => (await new Browser().json<CardUsage>(`${h.baseUrl}/api/card-usage`)).body;
+    const before = await usage();
+    const deck = (main: number[], extra: number[] = [], side: number[] = []): DuelDeck => ({ name: 'D', main, extra, side, premade: false });
+    let n = 0;
+    const duel = (status: 'preparing' | 'active' | 'finished', seat1: string, deck0: DuelDeck, deck1: DuelDeck) =>
+      h.db.insert(matches).values({ id: `usage-${n++}`, createdBy: admin!.id, status, seat0: `user:${admin!.id}`, seat1, name0: 'A', name1: 'B', banlist: NO_BANLIST, deck0, deck1 });
+    await duel('finished', 'guest:x', deck([-1, -1, -1, -2], [-3]), deck([-2], [], [-1]));
+    await duel('active', 'guest:y', deck([-1]), deck([-4]));
+    // Not started yet, or against Claude: not counted.
+    await duel('preparing', 'guest:z', deck([-1]), deck([-1]));
+    await duel('finished', 'ai:claude', deck([-1]), deck([-1]));
+    const after = await usage();
+    expect(after.decks - before.decks).toBe(4);
+    expect(after.cards[-1]).toBe(2);
+    expect(after.cards[-2]).toBe(2);
+    expect(after.cards[-3]).toBe(1);
+    expect(after.cards[-4]).toBe(1);
   });
 });
