@@ -6,7 +6,9 @@ import type { Db } from './db/client.ts';
 import { matches } from './db/schema.ts';
 
 /**
- * Each seat's deck of every duel that started between two people. A duel with Claude in it is left out: those are
+ * Counts read each duel's own copy of the decks as it started, so a card swapped in from the Side Deck counts where it
+ * was played: a series must keep giving each of its duels its own deck copies (as rematches do), not change an earlier
+ * duel's copy. Each seat's deck of every duel that started between two people. A duel with Claude in it is left out: those are
  * admins testing, and Claude's decks would count too.
  */
 const startedDecks = sql`
