@@ -11,7 +11,7 @@
       "opt": "none",
       "window": "Activate this Normal Trap",
       "cost": "Tribute 1 DARK monster with 2000 or more ATK",
-      "effect": "Look at your opponent's hand, all monsters they control, and all cards they draw until the end of their 3rd turn after this card's activation, and destroy all those monsters with 1500 or less ATK.",
+      "effect": "Look at your opponent's hand, all monsters they control, and all cards they draw until the end of their 3rd turn after this card's activation, and destroy all those monsters with 1500 or less ATK: the monsters in their hand and on their field now, and each such monster they draw, as they draw it.",
       "targets": null,
       "when": null,
       "script": null,

@@ -243,6 +243,14 @@ Since 2026-12-08 the site targets the Edison format only. edisonformat.net's sta
 pair at a time, and the pool grows toward every Edison-legal card. A premade deck's `.ydk` file in
 `server/premade-decks/` lists its Main, Extra and Side Deck; every card in it joins the pool, the Side Deck included.
 
+**Errata.** Some cards worked differently in April 2010. `server/errata/edison.json` holds edisonformat.net's list
+(rules/errata): each card's Edison text and the site's rulings notes. Every card sync gives those cards that text, with
+the notes after it, so players, the judge and the sheets all read Edison's version. A sheet is written from it like any
+other text. Cards affected so far: Brain Control (any face-up monster), Goyo Guardian (any Tuner), Brionac (either
+field, no once per turn), Ryko (targets, destroys, then sends), Sangan (no name lock, no once per turn), Soul Exchange
+(the Tribute isn't forced), Quickdraw Synchron (an Ignition effect from the hand) and Ultimate Offering (summons during
+resolution). Cards on the list that join the pool later need their sheets written from the Edison text.
+
 ### Blackwing and Vayu Turbo
 
 56 cards: 8 already had sheets, and 48 new sheets were written in the thread (Side Decks included).
@@ -250,7 +258,7 @@ pair at a time, and the pool grows toward every Edison-legal card. A premade dec
 Built for them:
 
 - **Synchro materials with filters.** `tunerFilter` and `nonTuners.filter` ("1 "Blackwing" Tuner + 1 or more
-  non-Tuner monsters", Goyo Guardian's EARTH Tuner, Dark End Dragon's DARK non-Tuners).
+  non-Tuner monsters", Dark End Dragon's DARK non-Tuners).
 - **`destroyed_after_targeted`** (Spirit Reaper): destroyed once an effect that targets it resolves.
 - **`cannot_special_summon`** (Blizzard the Far North, Vanity's Fiend), and a `lock` with `cannot: "special_summon"`
   ("Neither player can Special Summon monsters": Vanity's Fiend, Fossil Dyna Pachycephalo).
@@ -266,7 +274,6 @@ Still `judged`, and why:
 - Blackwing - Silverwind the Ascendant (Synchro Summon trigger): targets compare DEF with its own ATK.
 - Blackwing - Sirocco the Dawn: the Summon without Tributing, and the ATK total of the other Blackwings.
 - Blackwing - Vayu the Emblem of Honor: the Synchro Monster's Level must equal the banished monsters' Levels.
-- Brain Control: only a monster that could be Normal Summoned can be targeted.
 - Caius the Shadow Monarch: the damage depends on the banished card's Attribute.
 - Card Trooper: the number is chosen on resolution.
 - Chimeratech Fortress Dragon: its contact Fusion from either field, and ATK per material.
@@ -282,7 +289,12 @@ Still `judged`, and why:
 - Thought Ruler Archfiend (negation): it needs a Spell or Trap that targets exactly 1 Psychic monster.
 - Trap Dustshoot: looking at the hand, then picking a monster in it.
 
+Eval cases cover the new mechanics and most judged cards. Live run (2026-12-08): the judge passes all of them except
+Deck Devastation Virus, which it describes but doesn't carry out (0 of 3).
+
 Known differences from the official rulings:
 
+- Deck Devastation Virus: see above. Blackwing - Sirocco the Dawn can't target itself, since the judge's tools never let
+  a card target itself.
 - Bottomless Trap Hole destroys only one Summoned monster when several are Summoned at once.
 - Blackwing - Shura the Blue Flame triggers even when the destroyed monster doesn't reach the GY (a Token).

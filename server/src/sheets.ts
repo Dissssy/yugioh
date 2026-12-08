@@ -510,7 +510,7 @@ Steps (each "cards" is a selection):
 - {"do": "no_battle_damage"}: "Make the battle damage you take from this battle 0": you take no battle damage from the attack being made. Pair it with the damage_calculation condition for "at damage calculation".
 - {"do": "shield", "what": [...]}: for the rest of this turn, you take no battle damage ("battle_damage"), your monsters can't be destroyed by battle ("battle_destruction"), and/or your Traps can't be destroyed by card effects ("trap_destruction"), whichever monsters you control then ("You take no battle damage this turn. Your monsters cannot be destroyed by battle this turn": both).
 - {"do": "reverse_stat_changes"}: until the End Phase, every effect that adds to or subtracts from ATK or DEF does the opposite (Reverse Trap).
-- {"do": "allow_tribute", "cards": selection}: this turn you can Tribute the selected monster your opponent controls as if you controlled it, and if you Tribute you must Tribute it (Soul Exchange; its Battle Phase ban is a forbid step).
+- {"do": "allow_tribute", "cards": selection}: this turn you can Tribute the selected monster your opponent controls as if you controlled it (Soul Exchange; its Battle Phase ban is a forbid step).
 - {"do": "look", "cards": selection}: you look at the selected cards, which only you see; they stay where they are ("See the top 5 cards of your opponent's Deck", "Select and see 1 card in your opponent's hand": a choose of their hand, which they see face-down).
 - {"do": "give_control", "cards"}: you give control of the selected monsters you control to your opponent ("Control of this card is shifted to your opponent").
 - {"do": "shuffle_deck"}: you shuffle your Deck.

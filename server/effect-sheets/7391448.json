@@ -1,6 +1,6 @@
 {
   "code": 7391448,
-  "textHash": "2fded6e37519d8a59ecdc99b2cdb5028f6d1c48ec59aa0ee824900e7dee30ec1",
+  "textHash": "08b448fc225e0bd19448e20c94fc2bec4c91dd5f39be25fa7ec923cf867fa3d1",
   "model": "claude-code",
   "effects": [
     {
@@ -30,25 +30,7 @@
   "materials": {
     "summon": "synchro",
     "tuner": null,
-    "tunerFilter": {
-      "side": "either",
-      "places": [],
-      "kinds": [],
-      "types": [],
-      "races": [],
-      "attributes": [
-        "EARTH"
-      ],
-      "named": null,
-      "except": null,
-      "extraDeck": null,
-      "faceUp": null,
-      "position": null,
-      "level": null,
-      "atk": null,
-      "def": null,
-      "original": false
-    },
+    "tunerFilter": null,
     "nonTuners": {
       "min": 1,
       "max": null,

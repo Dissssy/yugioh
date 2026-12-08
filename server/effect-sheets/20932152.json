@@ -1,17 +1,17 @@
 {
   "code": 20932152,
-  "textHash": "c6a5d0980270958e2684c2e2edc2a813570d60f5c402a37a7a0513cfbd04de51",
-  "model": "claude-opus-5-5",
+  "textHash": "1637fb34713c5910c0807fe4145f2112b8b0e9448578eb26ea541f18fcb15fd0",
+  "model": "claude-code",
   "effects": [
     {
-      "kind": "condition",
+      "kind": "ignition",
       "speed": 1,
       "mandatory": false,
       "from": "hand",
       "opt": "none",
-      "window": "Your Main Phase, while this card is in your hand",
-      "cost": "sending 1 monster from your hand to the GY",
-      "effect": "You can Special Summon this card (from your hand) by sending 1 monster from your hand to the GY.",
+      "window": "During your Main Phase, while this card is in your hand",
+      "cost": "Send 1 other monster from your hand to the GY",
+      "effect": "Special Summon this card from your hand.",
       "targets": null,
       "when": null,
       "script": {
@@ -102,7 +102,7 @@
       "opt": "none",
       "window": "Always",
       "cost": "",
-      "effect": "Cannot be used as a Synchro Material, except for the Synchro Summon of a monster that lists a \"Synchron\" Tuner as material.",
+      "effect": "Cannot be used as a Synchro Material, except for a monster that lists a \"Synchron\" Tuner as material.",
       "targets": null,
       "when": null,
       "script": null,

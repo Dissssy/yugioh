@@ -1,6 +1,6 @@
 {
   "code": 21502796,
-  "textHash": "fb7955e8d480e232fe844104c15d7276a04d6024e3f039cea66efa2cfafd4e96",
+  "textHash": "972170b8e844847e49a03485f48dbd27beba7886745bd7a10df062f7d832b7a1",
   "model": "claude-code",
   "effects": [
     {
@@ -11,13 +11,37 @@
       "opt": "none",
       "window": "When this card is flipped face-up",
       "cost": "",
-      "effect": "Apply these effects (simultaneously). \u25cf You can destroy 1 card on the field. \u25cf Send the top 3 cards of your Deck to the GY.",
-      "targets": null,
+      "effect": "Destroy that target (if any), then (regardless), send the top 3 cards of your Deck to the GY.",
+      "targets": "up to 1 card on the field",
       "when": null,
       "script": {
         "conditions": [],
         "cost": [],
-        "targets": null,
+        "targets": {
+          "filter": {
+            "side": "either",
+            "places": [
+              "field"
+            ],
+            "kinds": [],
+            "types": [],
+            "races": [],
+            "attributes": [],
+            "named": null,
+            "except": null,
+            "extraDeck": null,
+            "faceUp": null,
+            "position": null,
+            "level": null,
+            "atk": null,
+            "def": null,
+            "original": false
+          },
+          "min": 0,
+          "max": 1,
+          "others": false,
+          "event": false
+        },
         "options": [
           {
             "label": "",
@@ -26,31 +50,7 @@
               {
                 "do": "destroy",
                 "cards": {
-                  "from": "choose",
-                  "filter": {
-                    "side": "either",
-                    "places": [
-                      "field"
-                    ],
-                    "kinds": [],
-                    "types": [],
-                    "races": [],
-                    "attributes": [],
-                    "named": null,
-                    "except": null,
-                    "extraDeck": null,
-                    "faceUp": null,
-                    "position": null,
-                    "level": null,
-                    "atk": null,
-                    "def": null,
-                    "original": false
-                  },
-                  "min": 0,
-                  "max": 1,
-                  "rank": null,
-                  "distinct": false,
-                  "includeSelf": true
+                  "from": "targets"
                 }
               },
               {

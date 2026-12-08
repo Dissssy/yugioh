@@ -140,6 +140,8 @@ export async function syncCards(db: Db, options: SyncOptions) {
     });
     log(`Imported ${all.length} cards.`);
   }
+  // Every time, so an edit to the errata file applies without waiting for a new YGOPRODeck version.
+  await applyErrata(db);
   // From our copy every time, so a deck added to PREMADE_DECKS appears without waiting for a new YGOPRODeck version.
   await buildPremadeDecks(db);
   await buildDefaultBanlists(db);
@@ -147,6 +149,24 @@ export async function syncCards(db: Db, options: SyncOptions) {
   // Cards new to the database get their sheets from the repository (the server's start imports the rest).
   const imported = await importSheetFiles(db);
   if (imported) log(`Imported ${imported} effect sheets from server/effect-sheets/.`);
+}
+
+const errataFile = z.object({ source: z.string(), cards: z.array(z.object({ name: z.string(), text: z.string(), rulings: z.array(z.string()) })) });
+
+/** Edison's texts for the cards that worked differently in April 2010 (server/errata/edison.json), by card name. */
+export async function edisonErrata(): Promise<Map<string, string>> {
+  const file = errataFile.parse(JSON.parse(await readFile(new URL('../errata/edison.json', import.meta.url), 'utf8')));
+  return new Map(file.cards.map((c) => [c.name, `${c.text}\n\nEdison rulings:\n${c.rulings.map((r) => `● ${r}`).join('\n')}`]));
+}
+
+/** A card's text as the site plays it: Edison's, where its errata differs, else YGOPRODeck's. */
+export const playedText = (errata: Map<string, string>, name: string, desc: string) => errata.get(name) ?? desc;
+
+/** Gives the cards with Edison errata their Edison text, which their effect sheets are written from. */
+async function applyErrata(db: Db) {
+  for (const [name, text] of await edisonErrata()) {
+    await db.update(cards).set({ text, textHash: createHash('sha256').update(text).digest('hex') }).where(sql`${cards.name} = ${name} and ${cards.text} <> ${text}`);
+  }
 }
 
 async function getJson(url: string): Promise<unknown> {

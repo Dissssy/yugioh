@@ -6,7 +6,8 @@ import { rule } from '../src/judge/script.ts';
 import { TOOLS } from '../src/judge/tools.ts';
 import { judge, type JudgeDeps, type ModelCall, type Question } from '../src/judge/judge.ts';
 import { listSheetCodes, readSheetFiles, textHash } from '../src/sheets.ts';
-import { buildBoard, CASES, runCase } from '../src/judge/evals.ts';
+import { edisonErrata, playedText } from '../src/cards.ts';
+import { boardBefore, buildBoard, CASES, runCase } from '../src/judge/evals.ts';
 
 const monster = (code: number, name: string, atk: number): CardData => ({
   code,
@@ -247,6 +248,7 @@ async function fixtureCards() {
   const fixture = JSON.parse(await readFile(new URL('./fixtures/cardinfo.json', import.meta.url), 'utf8')) as {
     data: { id: number; name: string; type: string; frameType: string; desc: string; race: string; atk?: number; def?: number; level?: number; attribute?: string }[];
   };
+  const errata = await edisonErrata();
   return Object.fromEntries(
     fixture.data.map((c): [number, CardData] => [
       c.id,
@@ -256,7 +258,7 @@ async function fixtureCards() {
         type: c.type,
         kind: c.frameType === 'spell' ? 'spell' : c.frameType === 'trap' ? 'trap' : 'monster',
         extraDeck: /^(fusion|synchro|xyz|link)/.test(c.frameType),
-        text: c.desc,
+        text: playedText(errata, c.name, c.desc),
         level: c.level ?? null,
         atk: c.atk ?? null,
         def: c.def ?? null,
@@ -370,14 +372,14 @@ describe('the eval suite', () => {
       const code = Object.values(data).find((d) => d.name === c.activate)?.code;
       // A case with no activation checks what scripted triggers did on their own.
       const effect = code === undefined ? null : sheets[code]!.effects[c.effect ?? 0]!;
-      if (!effect || effect.script || effect.when) {
+      if (!effect || effect.script || (effect.when && !c.legal)) {
         // Code rules on these exactly, without a model.
         const result = await runCase(c, state, null);
         expect(result.passed, `${c.name}: ${result.detail}`).toBe(true);
         scripted++;
         continue;
       }
-      const actions = legalActions(state, c.seat ?? 0);
+      const actions = legalActions(await boardBefore(c, state), c.seat ?? 0);
       const offered = actions.some((a) => a.type === 'activate' && a.effect === (c.effect ?? 0) && state.cards[state.instances[a.card]!.code]!.name === c.activate);
       expect(offered, c.name).toBe(true);
     }
@@ -438,12 +440,13 @@ describe('effect sheets', () => {
     const fixture = JSON.parse(await readFile(new URL('./fixtures/cardinfo.json', import.meta.url), 'utf8')) as {
       data: { id: number; name: string; desc: string; frameType: string }[];
     };
-    const starter = fixture.data.filter((c) => c.frameType !== 'normal');
+    const errata = await edisonErrata();
+    const starter = fixture.data.filter((c) => c.frameType !== 'normal').map((c) => ({ ...c, desc: playedText(errata, c.name, c.desc) }));
     const data = Object.fromEntries(starter.map((c) => [c.id, { ...cards[1]!, code: c.id, name: c.name, text: c.desc }]));
     const loaded = await readSheetFiles(data);
     expect(Object.keys(loaded).map(Number).sort()).toEqual(starter.map((c) => c.id).sort());
     expect((await listSheetCodes()).length).toBe(starter.length);
-    for (const c of starter) expect(loaded[c.id]!.textHash).toBe(textHash(c.desc));
+    for (const c of starter) expect(loaded[c.id]!.textHash, c.name).toBe(textHash(c.desc));
   });
 
   it('gives each effect the spell speed its kind and card type have', async () => {

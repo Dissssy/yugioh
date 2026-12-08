@@ -1,6 +1,6 @@
 {
   "code": 80604092,
-  "textHash": "0ad785ea9c89e9a12c272d7a2079d20e35fdf682dc84ab271077fc2a9e7bd04c",
+  "textHash": "67237b9e91146c4bafd87b2a8156298cd4362b202d6483a2eda1bf3686ebd5a7",
   "model": "claude-code",
   "effects": [
     {
@@ -38,7 +38,7 @@
       "opt": "none",
       "window": "During your Main Phase or your opponent's Battle Phase",
       "cost": "",
-      "effect": "Pay 500 Life Points; immediately after this effect resolves, Normal Summon/Set 1 monster.",
+      "effect": "Pay 500 LP; during this effect's resolution, Normal Summon/Set 1 monster.",
       "targets": null,
       "when": null,
       "script": {
@@ -89,7 +89,7 @@
       "opt": "none",
       "window": "During your Main Phase or your opponent's Battle Phase",
       "cost": "",
-      "effect": "Pay 500 Life Points; immediately after this effect resolves, Normal Summon/Set 1 monster.",
+      "effect": "Pay 500 LP; during this effect's resolution, Normal Summon/Set 1 monster.",
       "targets": null,
       "when": null,
       "script": {

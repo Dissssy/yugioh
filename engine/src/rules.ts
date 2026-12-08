@@ -77,7 +77,7 @@ const ownMonsters = (state: DuelState, seat: Seat) =>
   state.players[seat].monsters.filter((c): c is FieldCard => c !== null);
 const isZone = (i: number, count: number) => Number.isInteger(i) && i >= 0 && i < count;
 
-/** Opponent's monsters an effect lets this player Tribute this turn (Soul Exchange); when they Tribute, they must Tribute these. */
+/** Opponent's monsters an effect lets this player Tribute this turn (Soul Exchange). Edison's text doesn't force them to. */
 function allowedTributes(state: DuelState, seat: Seat): string[] {
   return state.tributable.filter((t) => t.player === seat && locate(state, t.card)?.zone === 'monsters' && locate(state, t.card)!.seat === other(seat)).map((t) => t.card);
 }
@@ -109,7 +109,6 @@ function tribute(run: Run, seat: Seat, card: CardData, tributes: string[], setti
     const at = locate(state, id);
     check((at?.zone === 'monsters' && at.seat === seat) || allowed.includes(id), 'Tributes must be monsters you control.');
   }
-  if (needed > 0) for (const id of allowed.slice(0, needed)) check(tributes.includes(id), `You must Tribute ${cardOf(state, id).name}.`);
   if (needed > 0) run.emit({ type: 'tributed', player: seat, cards: tributes });
 }
 

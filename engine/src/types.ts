@@ -384,8 +384,8 @@ export type Step =
   /** Until the End Phase, every effect that adds to or subtracts from ATK or DEF does the opposite (Reverse Trap). */
   | { do: 'reverse_stat_changes' }
   /**
-   * This turn, the activating player can Tribute the selected monster of their opponent's as if they controlled it,
-   * and when they Tribute, they must Tribute it (Soul Exchange).
+   * This turn, the activating player can Tribute the selected monster of their opponent's as if they controlled it
+   * (Soul Exchange; under Edison's text they need not).
    */
   | { do: 'allow_tribute'; cards: Selection }
   /** The activating player Normal Summons or Sets 1 monster from their hand now, on top of their usual one (Ultimate Offering). */
@@ -1025,7 +1025,7 @@ export type Op =
   | { op: 'set_spell_trap'; card: string }
   | { op: 'shield'; player: Seat; what: Shield[] }
   | { op: 'reverse_stat_changes' }
-  /** `player` may Tribute this monster of their opponent's this turn, and must if they Tribute (see the `allow_tribute` step). */
+  /** `player` may Tribute this monster of their opponent's this turn (see the `allow_tribute` step). */
   | { op: 'allow_tribute'; player: Seat; card: string }
   /** `player` Normal Summons (`set`: Sets) this monster from their hand now with these tributes, into `zone`, outside their usual Normal Summon. */
   | { op: 'normal_summon'; player: Seat; card: string; tributes: string[]; zone: number; set: boolean }

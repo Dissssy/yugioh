@@ -1696,13 +1696,13 @@ describe('activating effects', () => {
     expect(viewFor(t.state, 1).players[0].monsters[0]!.stats).toMatchObject({ atk: 2400, def: 650 });
   });
 
-  it("lets a player Tribute an opponent's monster an effect allows, and makes them (Soul Exchange)", () => {
+  it("lets a player Tribute an opponent's monster an effect allows, without making them (Soul Exchange)", () => {
     const t = new Table(stacked([1, 3, ...filler(38)], filler(40, 2)));
     t.play(0, { type: 'normalSummon', card: 'a0', tributes: [], zone: 0 }).play(0, { type: 'endTurn', discard: [] });
     t.play(1, { type: 'normalSummon', card: 'b0', tributes: [], zone: 0 }).play(1, { type: 'endTurn', discard: [] });
     ops(t, [{ op: 'allow_tribute', player: 0, card: 'b0' }]);
     expect(legalActions(t.state, 0)).toContainEqual(expect.objectContaining({ type: 'normalSummon', card: 'a1', tributeFrom: ['a0', 'b0'] }));
-    expect(t.refuse(0, { type: 'normalSummon', card: 'a1', tributes: ['a0'], zone: 1 })).toMatch(/must Tribute Dark Blade/);
+    expect(decide(t.state, 0, { type: 'normalSummon', card: 'a1', tributes: ['a0'], zone: 1 })).toMatchObject({ ok: true });
     t.play(0, { type: 'normalSummon', card: 'a1', tributes: ['b0'], zone: 1 });
     expect(t.state.players[1].graveyard).toEqual(['b0']);
     expect(t.state.players[0].monsters.map((m) => m?.id ?? null).slice(0, 2)).toEqual(['a0', 'a1']);
