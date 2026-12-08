@@ -6,6 +6,7 @@ import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { NO_BANLIST, SECTION_SIZE, type Banlist, type DeckDetail, type DeckList, type DeckSummary, type DuelDeck } from '@yugioh/shared';
 import { defaultBanlist, toBanlist, visibleBanlist } from './banlistRoutes.ts';
+import { cardUsage } from './cardUsage.ts';
 import { loadCards } from './cards.ts';
 import type { Catalog } from './catalog.ts';
 import type { Db } from './db/client.ts';
@@ -79,6 +80,10 @@ export function deckRoutes(db: Db, catalog: Catalog) {
     res.type('json');
     if (!req.acceptsEncodings('gzip')) return void res.send(data.json);
     res.set('content-encoding', 'gzip').send(data.gzipped);
+  });
+
+  router.get('/card-usage', async (_req, res) => {
+    res.json(await cardUsage(db));
   });
 
   // Visitors opening a challenge link pick a premade deck before deciding to play as a guest; accounts also get theirs.
