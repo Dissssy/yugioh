@@ -1,0 +1,76 @@
+{
+  "code": 21502796,
+  "textHash": "fb7955e8d480e232fe844104c15d7276a04d6024e3f039cea66efa2cfafd4e96",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "flip",
+      "speed": 1,
+      "mandatory": true,
+      "from": "field",
+      "opt": "none",
+      "window": "When this card is flipped face-up",
+      "cost": "",
+      "effect": "Apply these effects (simultaneously). \u25cf You can destroy 1 card on the field. \u25cf Send the top 3 cards of your Deck to the GY.",
+      "targets": null,
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "destroy",
+                "cards": {
+                  "from": "choose",
+                  "filter": {
+                    "side": "either",
+                    "places": [
+                      "field"
+                    ],
+                    "kinds": [],
+                    "types": [],
+                    "races": [],
+                    "attributes": [],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": null,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  },
+                  "min": 0,
+                  "max": 1,
+                  "rank": null,
+                  "distinct": false,
+                  "includeSelf": true
+                }
+              },
+              {
+                "do": "move",
+                "cards": {
+                  "from": "deck_top",
+                  "player": "you",
+                  "count": 3
+                },
+                "to": "graveyard"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

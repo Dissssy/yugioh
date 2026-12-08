@@ -1,0 +1,188 @@
+{
+  "code": 73580471,
+  "textHash": "3d98110704c1ba277c6682759ac86367062b515e8db74e931b1ba924e15db7c0",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "When this card is Synchro Summoned",
+      "cost": "",
+      "effect": "You can destroy all cards on the field.",
+      "targets": null,
+      "when": {
+        "event": "summoned",
+        "self": true,
+        "filter": null,
+        "how": [
+          "synchro"
+        ],
+        "canMiss": true,
+        "by": null,
+        "targeting": null
+      },
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "destroy",
+                "cards": {
+                  "from": "all",
+                  "filter": {
+                    "side": "either",
+                    "places": [
+                      "field"
+                    ],
+                    "kinds": [],
+                    "types": [],
+                    "races": [],
+                    "attributes": [],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": null,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  },
+                  "includeSelf": true
+                }
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "ignition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "soft",
+      "window": "Once per turn, during your Main Phase",
+      "cost": "banish 1 Plant monster from your GY",
+      "effect": "Change that target to face-up Attack Position, and if you do, its ATK becomes 0 until the end of this turn.",
+      "targets": "1 Defense Position monster your opponent controls",
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [
+          {
+            "do": "move",
+            "cards": {
+              "from": "choose",
+              "filter": {
+                "side": "you",
+                "places": [
+                  "graveyard"
+                ],
+                "kinds": [
+                  "monster"
+                ],
+                "types": [],
+                "races": [
+                  "Plant"
+                ],
+                "attributes": [],
+                "named": null,
+                "except": null,
+                "extraDeck": null,
+                "faceUp": null,
+                "position": null,
+                "level": null,
+                "atk": null,
+                "def": null,
+                "original": false
+              },
+              "min": 1,
+              "max": 1,
+              "rank": null,
+              "distinct": false,
+              "includeSelf": false
+            },
+            "to": "banished"
+          }
+        ],
+        "targets": {
+          "filter": {
+            "side": "opponent",
+            "places": [
+              "monsters"
+            ],
+            "kinds": [],
+            "types": [],
+            "races": [],
+            "attributes": [],
+            "named": null,
+            "except": null,
+            "extraDeck": null,
+            "faceUp": null,
+            "position": "defense",
+            "level": null,
+            "atk": null,
+            "def": null,
+            "original": false
+          },
+          "min": 1,
+          "max": 1,
+          "others": true,
+          "event": false
+        },
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "change_position",
+                "cards": {
+                  "from": "targets"
+                },
+                "position": "attack"
+              },
+              {
+                "do": "if_done"
+              },
+              {
+                "do": "set_stats",
+                "cards": {
+                  "from": "targets"
+                },
+                "atk": 0,
+                "def": null,
+                "level": null,
+                "until": "end_of_turn"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": null,
+    "nonTuners": {
+      "min": 1,
+      "max": null
+    }
+  },
+  "normalSummon": true
+}

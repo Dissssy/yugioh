@@ -12,6 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { desc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { CardData } from '@yugioh/engine';
+import { parseYdk, type ParsedYdk } from '@yugioh/shared';
 import type { Db, Tx } from './db/client.ts';
 import { banlists, cardImports, cards, decks } from './db/schema.ts';
 import { importSheetFiles } from './sheets.ts';
@@ -19,15 +20,20 @@ import { type SimpleCard, simpleSheet } from './simple-sheets.ts';
 
 export const YGOPRODECK_API = 'https://db.ygoprodeck.com/api/v7';
 
-/** The premade decks, each exactly the cards printed in one YGOPRODeck set. */
-export const PREMADE_DECKS = [
+/**
+ * The premade decks: a product, exactly the cards printed in one YGOPRODeck set (`set`), or a list from
+ * server/premade-decks/ (`ydk`), such as edisonformat.net's Edison starter decks.
+ */
+export const PREMADE_DECKS: readonly ({ slug: string; name: string } & ({ set: string } | { ydk: string }))[] = [
   { slug: '5ds-2008', name: "Yu-Gi-Oh! 5D's Starter Deck (2008)", set: "Starter Deck: Yu-Gi-Oh! 5D's" },
   { slug: 'dawn-of-the-xyz', name: 'Starter Deck: Dawn of the Xyz', set: 'Starter Deck: Dawn of the Xyz' },
   { slug: 'duelist-toolbox', name: 'Starter Deck: Duelist Toolbox', set: 'Starter Deck: Duelist Toolbox' },
   { slug: 'freezing-chains', name: 'Structure Deck: Freezing Chains', set: 'Structure Deck: Freezing Chains' },
   { slug: 'yugi-2002', name: 'Starter Deck: Yugi (2002)', set: 'Starter Deck: Yugi' },
   { slug: 'kaiba-2002', name: 'Starter Deck: Kaiba (2002)', set: 'Starter Deck: Kaiba' },
-] as const;
+  { slug: 'edison-blackwing', name: 'Edison: Blackwing', ydk: 'edison-blackwing.ydk' },
+  { slug: 'edison-vayu-turbo', name: 'Edison: Vayu Turbo', ydk: 'edison-vayu-turbo.ydk' },
+];
 
 /**
  * Every English TCG set by release date (server/card-sets.json, docs/card-pool.md): its list code, name, kind, release
@@ -211,8 +217,32 @@ function copiesIn(card: ApiCard, set: string): string[] {
   return [...families.values()].reduce<string[]>((best, codes) => (codes.length > best.length ? codes : best), []);
 }
 
+/** The cards of a premade deck's .ydk file, by passcode, which must all be in our database. */
+export async function readPremadeYdk(file: string): Promise<ParsedYdk> {
+  return parseYdk(await readFile(new URL(`../premade-decks/${file}`, import.meta.url), 'utf8'), (code) => ({ code, extraDeck: false }));
+}
+
+async function ydkDeck(db: Db, file: string) {
+  const listed = await readPremadeYdk(file);
+  const ids = [...new Set([...listed.main, ...listed.side])];
+  const rows = await db.select({ id: cards.id, frameType: cards.frameType }).from(cards).where(inArray(cards.id, ids));
+  const extraDeck = new Map(rows.map((r) => [r.id, isExtraDeck(r.frameType)]));
+  const unknown = ids.filter((id) => !extraDeck.has(id));
+  if (unknown.length > 0) throw new Error(`${file} names cards we don't have: ${unknown.join(', ')}`);
+  const deck = [...listed.main];
+  return { main: deck.filter((id) => !extraDeck.get(id)), extra: deck.filter((id) => extraDeck.get(id)), side: listed.side };
+}
+
 async function buildPremadeDecks(db: Db) {
   for (const deck of PREMADE_DECKS) {
+    if ('ydk' in deck) {
+      const { main, extra, side } = await ydkDeck(db, deck.ydk);
+      await db
+        .insert(decks)
+        .values({ slug: deck.slug, name: deck.name, main, extra, side })
+        .onConflictDoUpdate({ target: decks.slug, set: { name: deck.name, main, extra, side } });
+      continue;
+    }
     const rows = await db
       .select({ raw: cards.raw })
       .from(cards)

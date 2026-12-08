@@ -1,0 +1,147 @@
+{
+  "code": 2009101,
+  "textHash": "1b0d2132ee4844b3cd40d7877d2a1aae6ff57fd1e8d0a31381e670124920d4ff",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "condition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is in your hand, during your Main Phase, if you control a \"Blackwing\" monster other than \"Blackwing - Gale the Whirlwind\"",
+      "cost": "",
+      "effect": "If you control a \"Blackwing\" monster other than \"Blackwing - Gale the Whirlwind\", you can Special Summon this card (from your hand).",
+      "targets": null,
+      "when": null,
+      "script": {
+        "conditions": [
+          {
+            "if": "count",
+            "filter": {
+              "side": "you",
+              "places": [
+                "monsters"
+              ],
+              "kinds": [
+                "monster"
+              ],
+              "types": [],
+              "races": [],
+              "attributes": [],
+              "named": "Blackwing",
+              "except": "Blackwing - Gale the Whirlwind",
+              "extraDeck": null,
+              "faceUp": true,
+              "position": null,
+              "level": null,
+              "atk": null,
+              "def": null,
+              "original": false
+            },
+            "min": 1,
+            "max": null,
+            "distinct": false
+          }
+        ],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "special_summon",
+                "cards": {
+                  "from": "self"
+                },
+                "position": "choice",
+                "banishWhenLeaves": false
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "ignition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "soft",
+      "window": "Once per turn, during your Main Phase",
+      "cost": "",
+      "effect": "That target's ATK and DEF become half its current ATK and DEF.",
+      "targets": "1 face-up monster your opponent controls",
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": {
+          "filter": {
+            "side": "opponent",
+            "places": [
+              "monsters"
+            ],
+            "kinds": [],
+            "types": [],
+            "races": [],
+            "attributes": [],
+            "named": null,
+            "except": null,
+            "extraDeck": null,
+            "faceUp": true,
+            "position": null,
+            "level": null,
+            "atk": null,
+            "def": null,
+            "original": false
+          },
+          "min": 1,
+          "max": 1,
+          "others": true,
+          "event": false
+        },
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "set_stats",
+                "cards": {
+                  "from": "targets"
+                },
+                "atk": {
+                  "of": "targets",
+                  "stat": "atk",
+                  "filter": null,
+                  "original": false,
+                  "times": 0.5
+                },
+                "def": {
+                  "of": "targets",
+                  "stat": "def",
+                  "filter": null,
+                  "original": false,
+                  "times": 0.5
+                },
+                "level": null,
+                "until": "while_on_field"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

@@ -1,0 +1,173 @@
+{
+  "code": 1475311,
+  "textHash": "83ac4f4f306d60b113ca092cfb3a82257c024545f3f2ec4fc21b6508d9b6d108",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Normal Spell during your Main Phase",
+      "cost": "",
+      "effect": "Draw 2 cards, then banish 1 DARK monster from your hand, or, if you do not have any in your hand, send your entire hand to the GY.",
+      "targets": null,
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "draw",
+                "player": "you",
+                "count": 2,
+                "per": null
+              },
+              {
+                "do": "only_if",
+                "conditions": [
+                  {
+                    "if": "count",
+                    "filter": {
+                      "side": "you",
+                      "places": [
+                        "hand"
+                      ],
+                      "kinds": [
+                        "monster"
+                      ],
+                      "types": [],
+                      "races": [],
+                      "attributes": [
+                        "DARK"
+                      ],
+                      "named": null,
+                      "except": null,
+                      "extraDeck": null,
+                      "faceUp": null,
+                      "position": null,
+                      "level": null,
+                      "atk": null,
+                      "def": null,
+                      "original": false
+                    },
+                    "min": 1,
+                    "max": null,
+                    "distinct": false
+                  }
+                ]
+              },
+              {
+                "do": "move",
+                "cards": {
+                  "from": "choose",
+                  "filter": {
+                    "side": "you",
+                    "places": [
+                      "hand"
+                    ],
+                    "kinds": [
+                      "monster"
+                    ],
+                    "types": [],
+                    "races": [],
+                    "attributes": [
+                      "DARK"
+                    ],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": null,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  },
+                  "min": 1,
+                  "max": 1,
+                  "rank": null,
+                  "distinct": false,
+                  "includeSelf": false
+                },
+                "to": "banished"
+              },
+              {
+                "do": "only_if",
+                "conditions": [
+                  {
+                    "if": "count",
+                    "filter": {
+                      "side": "you",
+                      "places": [
+                        "hand"
+                      ],
+                      "kinds": [
+                        "monster"
+                      ],
+                      "types": [],
+                      "races": [],
+                      "attributes": [
+                        "DARK"
+                      ],
+                      "named": null,
+                      "except": null,
+                      "extraDeck": null,
+                      "faceUp": null,
+                      "position": null,
+                      "level": null,
+                      "atk": null,
+                      "def": null,
+                      "original": false
+                    },
+                    "min": 0,
+                    "max": 0,
+                    "distinct": false
+                  }
+                ]
+              },
+              {
+                "do": "move",
+                "cards": {
+                  "from": "all",
+                  "filter": {
+                    "side": "you",
+                    "places": [
+                      "hand"
+                    ],
+                    "kinds": [],
+                    "types": [],
+                    "races": [],
+                    "attributes": [],
+                    "named": null,
+                    "except": null,
+                    "extraDeck": null,
+                    "faceUp": null,
+                    "position": null,
+                    "level": null,
+                    "atk": null,
+                    "def": null,
+                    "original": false
+                  },
+                  "includeSelf": false
+                },
+                "to": "graveyard"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

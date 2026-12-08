@@ -1,0 +1,103 @@
+{
+  "code": 69031175,
+  "textHash": "012f3ea93249cfb62d03fd29a30e505596f93d5ba23105908941f7574f799362",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "continuous",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is face-up on the field",
+      "cost": "",
+      "effect": "Cannot be destroyed by battle.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": {
+        "apply": "restrict",
+        "to": "self",
+        "others": false,
+        "cannot": [
+          "be_destroyed_by_battle"
+        ],
+        "by": null,
+        "compare": null,
+        "once": false,
+        "while": []
+      },
+      "status": "unverified"
+    },
+    {
+      "kind": "continuous",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is face-up on the field",
+      "cost": "",
+      "effect": "You take no battle damage from attacks involving this card.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": {
+        "apply": "battle",
+        "to": "self",
+        "attacks": 1,
+        "piercing": false,
+        "noDamageToYou": true,
+        "direct": false,
+        "while": []
+      },
+      "status": "unverified"
+    },
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "At the end of the Damage Step, if this card attacked a monster",
+      "cost": "",
+      "effect": "You can place 1 Wedge Counter on that monster (max. 1).",
+      "targets": null,
+      "when": {
+        "event": "damage_step_end",
+        "self": true,
+        "filter": null,
+        "how": [],
+        "canMiss": false,
+        "by": null,
+        "targeting": null
+      },
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "ignition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "During your Main Phase",
+      "cost": "Remove all Wedge Counters from your opponent's monsters",
+      "effect": "The ATK and DEF of those monsters that had Wedge Counters become 0 until the end of this turn.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": "Blackwing",
+    "nonTuners": {
+      "min": 1,
+      "max": null
+    }
+  },
+  "normalSummon": true
+}

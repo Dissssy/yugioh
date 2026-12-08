@@ -1,0 +1,86 @@
+{
+  "code": 43385557,
+  "textHash": "f32837b23982431e9f5beb6e778ddccba6bb5676fc8d7ffe77068c12755e448d",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": true,
+      "from": "field",
+      "opt": "none",
+      "window": "During each of your End Phases",
+      "cost": "",
+      "effect": "Gain 600 LP for each Psychic-Type monster you currently control.",
+      "targets": null,
+      "when": {
+        "event": "end_phase",
+        "self": false,
+        "filter": null,
+        "how": [],
+        "canMiss": false,
+        "by": null,
+        "targeting": null
+      },
+      "script": {
+        "conditions": [
+          {
+            "if": "turn",
+            "whose": "you"
+          }
+        ],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": [
+              {
+                "do": "change_lp",
+                "player": "you",
+                "amount": 600,
+                "per": {
+                  "side": "you",
+                  "places": [
+                    "monsters"
+                  ],
+                  "kinds": [
+                    "monster"
+                  ],
+                  "types": [],
+                  "races": [
+                    "Psychic"
+                  ],
+                  "attributes": [],
+                  "named": null,
+                  "except": null,
+                  "extraDeck": null,
+                  "faceUp": true,
+                  "position": null,
+                  "level": null,
+                  "atk": null,
+                  "def": null,
+                  "original": false
+                },
+                "kind": "gain"
+              }
+            ]
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": {
+    "summon": "synchro",
+    "tuner": null,
+    "nonTuners": {
+      "min": 1,
+      "max": null
+    }
+  },
+  "normalSummon": true
+}

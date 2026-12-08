@@ -1,0 +1,45 @@
+{
+  "code": 72714392,
+  "textHash": "089d2b5976a3db39a3858bf9c8410998f4fc646ab504a68c8302a8b00535bb66",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "continuous",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "While this card is face-up on the field",
+      "cost": "",
+      "effect": "This face-up card on the field cannot be used as a Synchro Material.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": {
+        "apply": "synchro_material",
+        "substitutes": null,
+        "never": true,
+        "onlyFor": null,
+        "onlyForTuner": null
+      },
+      "status": "unverified"
+    },
+    {
+      "kind": "ignition",
+      "speed": 1,
+      "mandatory": false,
+      "from": "graveyard",
+      "opt": "none",
+      "window": "If this card is in the Graveyard, during your Main Phase",
+      "cost": "",
+      "effect": "Banish both this card and that target, and if you do, Special Summon 1 \"Blackwing\" Synchro Monster from your Extra Deck whose Level equals the total Levels of the banished monsters, but its effects are negated.",
+      "targets": "1 non-Tuner \"Blackwing\" monster in your Graveyard",
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

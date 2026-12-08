@@ -1,0 +1,24 @@
+{
+  "code": 85215458,
+  "textHash": "2ce6387d2d90c88e2d4569427abbb36ff02efd384e42aaff0cdfe65328419e77",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "quick",
+      "speed": 2,
+      "mandatory": false,
+      "from": "hand",
+      "opt": "none",
+      "window": "During either player's Damage Step, when a \"Blackwing\" monster you control is attacking or being attacked",
+      "cost": "Send this card from your hand to the Graveyard",
+      "effect": "That monster gains 1400 ATK until the end of this turn.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

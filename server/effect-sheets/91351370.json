@@ -1,0 +1,81 @@
+{
+  "code": 91351370,
+  "textHash": "8810a6eb9de48699d0dcc45c75a6659f86b4cf1d46ebb10ad6f90a93edbce712",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Continuous Spell during your Main Phase",
+      "cost": "",
+      "effect": "Activates this card. It does nothing by itself and remains on the field to apply its effect.",
+      "targets": null,
+      "when": null,
+      "script": {
+        "conditions": [],
+        "cost": [],
+        "targets": null,
+        "options": [
+          {
+            "label": "",
+            "cost": [],
+            "steps": []
+          }
+        ],
+        "unapplied": null
+      },
+      "continuous": null,
+      "status": "unverified"
+    },
+    {
+      "kind": "trigger",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "When a \"Blackwing\" monster is Normal Summoned to your field",
+      "cost": "",
+      "effect": "You can add 1 \"Blackwing\" monster from your Deck to your hand with less ATK than that monster.",
+      "targets": null,
+      "when": {
+        "event": "summoned",
+        "self": false,
+        "filter": {
+          "side": "you",
+          "places": [
+            "monsters"
+          ],
+          "kinds": [
+            "monster"
+          ],
+          "types": [],
+          "races": [],
+          "attributes": [],
+          "named": "Blackwing",
+          "except": null,
+          "extraDeck": null,
+          "faceUp": null,
+          "position": null,
+          "level": null,
+          "atk": null,
+          "def": null,
+          "original": false
+        },
+        "how": [
+          "normal"
+        ],
+        "canMiss": true,
+        "by": null,
+        "targeting": null
+      },
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

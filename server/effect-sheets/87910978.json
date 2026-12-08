@@ -1,0 +1,24 @@
+{
+  "code": 87910978,
+  "textHash": "2922a6652b2d03742491130f4d546660cb82c572ccc60ad81cd41e51341edf9b",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 1,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Normal Spell during your Main Phase",
+      "cost": "Pay 800 LP",
+      "effect": "Take control of that target until the End Phase.",
+      "targets": "1 face-up monster your opponent controls that can be Normal Summoned/Set",
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}

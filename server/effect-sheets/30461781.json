@@ -1,0 +1,24 @@
+{
+  "code": 30461781,
+  "textHash": "ba855b5a580feb637eb808fad85acd2b241aad354fedaa0f7c3872083f3c6c67",
+  "model": "claude-code",
+  "effects": [
+    {
+      "kind": "activation",
+      "speed": 2,
+      "mandatory": false,
+      "from": "field",
+      "opt": "none",
+      "window": "Activate this Normal Trap during either player's turn",
+      "cost": "",
+      "effect": "Activate 1 of these effects: \u25cf Draw 1 card. \u25cf Activate only if your opponent controls a face-up Spirit monster. Draw 2 cards.",
+      "targets": null,
+      "when": null,
+      "script": null,
+      "continuous": null,
+      "status": "unverified"
+    }
+  ],
+  "materials": null,
+  "normalSummon": true
+}
