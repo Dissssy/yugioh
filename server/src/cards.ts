@@ -237,19 +237,23 @@ async function buildPremadeDecks(db: Db) {
  * server/banlists/. The first is preselected for a new challenge or deck.
  */
 export const DEFAULT_BANLISTS = [
+  { slug: 'edison', name: 'Edison', file: 'edison.json' },
   { slug: 'tcg', name: 'TCG', field: 'ban_tcg' },
   { slug: 'ocg', name: 'OCG', field: 'ban_ocg' },
   { slug: 'goat', name: 'Goat', field: 'ban_goat' },
-  { slug: 'edison', name: 'Edison', file: 'edison.json' },
   { slug: 'none', name: 'No list' },
 ] as const;
 
 const LIMITS: Record<string, number> = { Forbidden: 0, Banned: 0, Limited: 1, 'Semi-Limited': 2 };
 
-/** A historical list in server/banlists/: every card it limits, by passcode, with its name for readers of the file. */
+/**
+ * A historical list in server/banlists/: every card it limits, by passcode, with its name for readers of the file, and
+ * every card legal in its format (`legal`). A pool card the format doesn't have didn't exist yet, so the list forbids it.
+ */
 const banlistFile = z.object({
   name: z.string(),
   source: z.string(),
+  legal: z.array(z.number().int()),
   cards: z.array(z.object({ id: z.number().int(), name: z.string(), limit: z.number().int().min(0).max(2) })),
 });
 
@@ -259,7 +263,10 @@ async function fileLimits(db: Db, file: string): Promise<Record<string, number>>
   const known = new Set(
     (await db.select({ id: cards.id }).from(cards).where(inArray(cards.id, list.cards.map((c) => c.id)))).map((r) => r.id),
   );
-  return Object.fromEntries(list.cards.filter((c) => known.has(c.id)).map((c) => [c.id, c.limit]));
+  const limits: Record<string, number> = Object.fromEntries(list.cards.filter((c) => known.has(c.id)).map((c) => [c.id, c.limit]));
+  const legal = new Set(list.legal);
+  for (const id of await poolCardIds(db)) if (!legal.has(id)) limits[id] = 0;
+  return limits;
 }
 
 async function buildDefaultBanlists(db: Db) {

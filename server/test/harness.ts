@@ -13,7 +13,7 @@ import type { Duels } from '../src/duels.ts';
 import { matchEvents } from '../src/db/schema.ts';
 import type { ModelCall } from '../src/judge/judge.ts';
 import type { DuelEvent, DuelUpdate, PlayerView } from '@yugioh/engine';
-import type { DuelSummary } from '@yugioh/shared';
+import type { BanlistSummary, DuelSummary } from '@yugioh/shared';
 import type { LoginClaims } from '../src/accounts.ts';
 import type { DiscordApi, DiscordUser } from '../src/discord.ts';
 import { connect, type Db } from '../src/db/client.ts';
@@ -251,7 +251,7 @@ export function seeded(seed: number) {
 }
 
 /**
- * Plays out the start of a duel through the API: `host` challenges, `guest` takes the seat (as a guest named
+ * Plays out the start of a duel through the API: `host` challenges (under No list unless `banlistId` names a list), `guest` takes the seat (as a guest named
  * `guestName` if signed out), each picks their deck, and both press Ready, so the duel starts. Returns the duel as the
  * host sees it.
  */
@@ -268,6 +268,8 @@ export async function startDuelVia(
     return body;
   };
   const post = (b: Browser, path: string, body: unknown, method = 'POST') => b.json<DuelSummary>(`${baseUrl}/api${path}`, { method, body: JSON.stringify(body) });
+  // The premade decks the tests duel with include Xyz-era cards, which the default Edison list forbids.
+  banlistId ??= (await ok(host.json<BanlistSummary[]>(`${baseUrl}/api/banlists`))).find((l) => l.slug === 'none')!.id;
   const duel = await ok(post(host, '/duels', { banlistId }));
   await ok(post(guest, `/duels/${duel.id}/join`, guestName ? { guestName } : {}));
   await ok(post(host, `/duels/${duel.id}/deck`, { deckId: deck0 }, 'PUT'));
